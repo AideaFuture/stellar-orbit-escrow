@@ -1,0 +1,10 @@
+node_modules/
+target/
+.stellar/
+.env
+.env.*
+!.env.example
+*.log
+*.wasm
+.DS_Store
+Thumbs.db
