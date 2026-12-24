@@ -9,13 +9,22 @@
 ![License](https://img.shields.io/badge/license-MIT-yellow)
 
 > [!NOTE]
-> ### Live Stellar Testnet Deployment (Verified via GitHub Actions)
-> - **Network**: Stellar Testnet
+> ### Live Stellar Testnet Deployment & On-Chain E2E Verification
+> - **Network**: Stellar Testnet (`Test SDF Network ; September 2015`)
 > - **Contract ID**: `CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`
 > - **Deployer Address**: `GCEEKZAO3NOVE3JVRNWTFIBN4W4Q6DOD5WYZXIJZCRWUBKMAFHYY7RJF`
 > - **Stellar Expert Explorer**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
 > - **Live Interactive Console (GitHub Pages)**: https://aideafuture.github.io/stellar-orbit-escrow/
-> - **CI Verification & Deploy Run**: https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51618764504
+> - **CI Deploy Run**: https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51618764504
+> - **Live On-Chain E2E Run**: https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51666356678
+>
+> | On-Chain Step | Verified Testnet Tx Hash | Stellar Expert |
+> | :--- | :--- | :--- |
+> | `create_escrow` (10 XLM: 8.5 Worker + 1.5 Auditor) | `ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4` | [View Tx](https://stellar.expert/explorer/testnet/tx/ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4) |
+> | `commit_deliverable` (SHA-256 + `orbit-e2ee://`) | `3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af` | [View Tx](https://stellar.expert/explorer/testnet/tx/3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af) |
+> | `release_split` (atomic 8.5 + 1.5 XLM payout) | `d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c` | [View Tx](https://stellar.expert/explorer/testnet/tx/d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c) |
+> | `create_envelope_pool` (1.0000001 XLM / 2 shares) | `543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379` | [View Tx](https://stellar.expert/explorer/testnet/tx/543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379) |
+> | `claim_envelope` (5,000,001 stroops claimed) | `b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c` | [View Tx](https://stellar.expert/explorer/testnet/tx/b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c) |
 
 ## Problem & Why Stellar
 
@@ -115,7 +124,7 @@ Or trigger the **`Soroban SDK v22 Test & WASM Build`** workflow manually in GitH
 - **Live Contract ID**: **`CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`**
 - **Stellar Expert**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
 - **Live Interactive Console (GitHub Pages)**: https://aideafuture.github.io/stellar-orbit-escrow/
-- **On-Chain E2E Script**: `scripts/run_testnet_e2e.sh` (or trigger GitHub Actions `workflow_dispatch` with `run_testnet_e2e=true`) executes real `create_escrow` -> `commit_deliverable` -> `release_split` and `create_envelope_pool` -> `claim_envelope` transactions against the live contract using Friendbot-funded Testnet accounts.
+- **On-Chain E2E Script**: `scripts/run_testnet_e2e.sh` (verified in [Actions Run #11](https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51666356678)) executed real `create_escrow` (`ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4`) -> `commit_deliverable` (`3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af`) -> `release_split` (`d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c`) and `create_envelope_pool` (`543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379`) -> `claim_envelope` (`b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c`) against the live contract using Friendbot-funded Testnet accounts.
 
 ---
 
