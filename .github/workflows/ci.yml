@@ -52,7 +52,11 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/stellar" --version
       - name: Run Soroban contract unit tests
-        run: cargo test -p orbit_escrow
+        run: |
+          cargo generate-lockfile
+          cargo update -p ed25519-dalek@3.0.0 --precise 2.2.0 || true
+          cargo tree -i ed25519-dalek || true
+          cargo test -p orbit_escrow
       - name: Build optimized Soroban WASM
         run: stellar contract build
       - name: Optional Testnet deploy via Friendbot (workflow_dispatch)
