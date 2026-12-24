@@ -8,6 +8,14 @@
 ![Soroban](https://img.shields.io/badge/soroban--sdk-v22.0.3-purple)
 ![License](https://img.shields.io/badge/license-MIT-yellow)
 
+> [!NOTE]
+> ### Live Stellar Testnet Deployment (Verified via GitHub Actions)
+> - **Network**: Stellar Testnet
+> - **Contract ID**: `CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`
+> - **Deployer Address**: `GCEEKZAO3NOVE3JVRNWTFIBN4W4Q6DOD5WYZXIJZCRWUBKMAFHYY7RJF`
+> - **Stellar Expert Explorer**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
+> - **CI Verification & Deploy Run**: https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51618764504
+
 ## Problem & Why Stellar
 
 Autonomous AI agents and remote contractors increasingly settle micro-bounties, audits, and multi-party deliverables on-chain. Two gaps block real adoption:
