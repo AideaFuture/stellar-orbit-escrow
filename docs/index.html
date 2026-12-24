@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stellar Orbit Escrow — Live Testnet Console &amp; E2EE Lab</title>
+  <meta name="description" content="Zero-dependency X25519 + XSalsa20-Poly1305 encrypted deliverable bridge and Soroban split-escrow / envelope-drop console on Stellar Testnet." />
+  <style>
+    :root {
+      --bg: #07090f;
+      --bg-elev: #0e1320;
+      --bg-card: rgba(15, 21, 36, 0.84);
+      --border: rgba(124, 152, 214, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --text: #eef2ff;
+      --muted: #98a6c7;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(900px 480px at 12% -6%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(760px 460px at 88% 0%, rgba(167, 139, 250, 0.14), transparent 58%),
+        radial-gradient(640px 420px at 50% 100%, rgba(52, 211, 153, 0.08), transparent 60%),
+        var(--bg);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header.hero {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 28px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(16, 24, 42, 0.94), rgba(10, 14, 26, 0.92));
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+    }
+    .pill.live { color: var(--emerald); border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.08); }
+    .pill.cyan { color: var(--cyan); border-color: rgba(56, 189, 248, 0.36); background: rgba(56, 189, 248, 0.08); }
+    .pill.violet { color: var(--violet); border-color: rgba(167, 139, 250, 0.36); background: rgba(167, 139, 250, 0.08); }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 78ch;
+    }
+
+    .contract-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(5, 8, 16, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .contract-id {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: #d8e7ff;
+      word-break: break-all;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover:not(:disabled), .btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(56, 189, 248, 0.12);
+      text-decoration: none;
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+
+    button.primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: rgba(125, 211, 252, 0.5);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+    }
+    button.danger {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(251, 113, 133, 0.42);
+      color: #fecdd3;
+    }
+    button.danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.22);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    @media (min-width: 900px) {
+      .grid-2 { grid-template-columns: 1.05fr 0.95fr; }
+    }
+
+    section.card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      backdrop-filter: blur(8px);
+    }
+
+    section.card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+    }
+    section.card .desc {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .metric {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(5, 8, 16, 0.65);
+      border: 1px solid rgba(124, 152, 214, 0.16);
+    }
+    .metric .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .metric .value {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .metric .value.ok { color: var(--emerald); }
+    .metric .value.warn { color: var(--amber); }
+    .metric .value.bad { color: var(--rose); }
+
+    label.field {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(124, 152, 214, 0.25);
+      background: rgba(4, 7, 15, 0.85);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+    }
+    textarea { min-height: 112px; resize: vertical; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    pre.console {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #04070e;
+      border: 1px solid rgba(124, 152, 214, 0.18);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cfe0ff;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .status-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .status-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      background: rgba(5, 8, 16, 0.65);
+      border: 1px solid rgba(124, 152, 214, 0.16);
+    }
+    .status-item .tag {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tag.pass { color: var(--emerald); background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .tag.fail { color: var(--rose); background: rgba(251, 113, 133, 0.12); border: 1px solid rgba(251, 113, 133, 0.35); }
+    .tag.idle { color: var(--muted); background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.25); }
+
+    .tabs {
+      display: inline-flex;
+      border-radius: 10px;
+      padding: 3px;
+      background: rgba(4, 7, 15, 0.85);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .tab.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(124, 152, 214, 0.14);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    td.mono { font-family: var(--mono); }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(124, 152, 214, 0.16);
+      color: var(--muted);
+      font-size: 12.5px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--emerald);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="badge-row">
+        <span class="pill live"><span class="dot"></span> Stellar Testnet Live</span>
+        <span class="pill cyan">Soroban SDK v22</span>
+        <span class="pill violet">Zero-Dep X25519 + XSalsa20-Poly1305</span>
+        <span class="pill">Zero CDN · MIT</span>
+      </div>
+      <h1>Stellar Orbit Escrow</h1>
+      <p class="subtitle">
+        Zero-dependency client-side end-to-end encrypted deliverable bridge (<code>nacl.box</code>) anchored to a deployed Soroban split-escrow &amp; envelope-drop smart contract with exact <code>BigInt</code> 7-decimal stroops conservation.
+      </p>
+      <div class="contract-bar">
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Deployed Testnet Contract ID</div>
+          <div class="contract-id" id="contract-id-text">CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E</div>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-copy-contract">Copy ID</button>
+          <a class="btn" target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E">Stellar Expert ↗</a>
+          <a class="btn" target="_blank" rel="noopener noreferrer" href="https://github.com/AideaFuture/stellar-orbit-escrow">GitHub ↗</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Panel 1: Live Stellar Testnet RPC Ping -->
+      <section class="card">
+        <h2>1. Live Stellar Testnet RPC Console</h2>
+        <p class="desc">
+          Queries <code>https://soroban-testnet.stellar.org</code> directly from your browser via JSON-RPC 2.0 (<code>getHealth</code> + <code>getLatestLedger</code>). Zero backend proxy, zero API keys.
+        </p>
+        <div class="actions">
+          <button type="button" class="primary" id="btn-ping-rpc">Ping Live Stellar Testnet RPC</button>
+          <span id="rpc-status-note" style="font-size:12.5px;color:var(--muted);">Ready to query Soroban Testnet.</span>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">RPC Health</div>
+            <div class="value" id="m-health">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Latest Ledger</div>
+            <div class="value" id="m-ledger">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Protocol Version</div>
+            <div class="value" id="m-protocol">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Round-Trip Latency</div>
+            <div class="value" id="m-latency">—</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid grid-2">
+      <!-- Panel 2: Live Client-Side E2EE & SHA-256 Tamper Lab -->
+      <section class="card">
+        <h2>2. E2EE Deliverable &amp; SHA-256 Tamper Lab</h2>
+        <p class="desc">
+          Runs <code>./nacl_box_zero_dep.mjs</code> natively in-browser with Web Crypto CSPRNG &amp; <code>crypto.subtle.digest('SHA-256')</code>. Secret keys never leave this tab.
+        </p>
+        <label class="field" for="deliverable-input">Deliverable Payload (JSON or Text)</label>
+        <textarea id="deliverable-input">{
+  "escrowId": 1,
+  "repo": "AideaFuture/stellar-orbit-escrow",
+  "summary": "Audit passed: zero dust stroops & zero external npm deps.",
+  "artifact": "release/orbit-escrow-v1.wasm"
+}</textarea>
+        <div class="actions" style="margin-top:12px;">
+          <button type="button" class="primary" id="btn-seal-e2ee">Generate Keys &amp; Seal Deliverable</button>
+          <button type="button" class="danger" id="btn-tamper-e2ee" disabled>Flip 1 Bit in Ciphertext (Tamper)</button>
+        </div>
+
+        <div class="status-list">
+          <div class="status-item">
+            <span>Buyer (Recipient) decrypt + SHA-256 match</span>
+            <span class="tag idle" id="tag-buyer">IDLE</span>
+          </div>
+          <div class="status-item">
+            <span>Worker (Sender) history reload self-decrypt</span>
+            <span class="tag idle" id="tag-worker">IDLE</span>
+          </div>
+          <div class="status-item">
+            <span>Outsider sidebar preview (no ciphertext leak)</span>
+            <span class="tag idle" id="tag-outsider">IDLE</span>
+          </div>
+          <div class="status-item">
+            <span>Poly1305 ciphertext authentication</span>
+            <span class="tag idle" id="tag-mac">IDLE</span>
+          </div>
+        </div>
+
+        <pre class="console" id="e2ee-output">Click "Generate Keys &amp; Seal Deliverable" to run X25519 + XSalsa20-Poly1305 encryption locally.</pre>
+      </section>
+
+      <!-- Panel 3: 7-Decimal Stroops Conservation Calculator -->
+      <section class="card">
+        <h2>3. 7-Decimal Stroops Conservation Calculator</h2>
+        <p class="desc">
+          Exact <code>BigInt</code> arithmetic (<code>10,000,000</code> stroops = <code>1.0000000</code> XLM/USDC) matching <code>contracts/orbit_escrow/src/lib.rs</code>. Zero floating-point drift.
+        </p>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" id="tab-split" role="tab" aria-selected="true">Split-Escrow</button>
+          <button type="button" class="tab" id="tab-pool" role="tab" aria-selected="false">Envelope-Drop Pool</button>
+        </div>
+
+        <div id="panel-split">
+          <div class="form-row">
+            <div>
+              <label class="field" for="split-total">Total Amount (XLM/USDC)</label>
+              <input type="text" id="split-total" value="10.0000001" />
+            </div>
+            <div>
+              <label class="field" for="split-worker-pct">Worker Share (%)</label>
+              <input type="number" id="split-worker-pct" min="1" max="99" step="1" value="85" />
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-pool" class="hidden">
+          <div class="form-row">
+            <div>
+              <label class="field" for="pool-total">Pool Total (XLM/USDC)</label>
+              <input type="text" id="pool-total" value="10.0000001" />
+            </div>
+            <div>
+              <label class="field" for="pool-claims">Total Claims (u32)</label>
+              <input type="number" id="pool-claims" min="1" max="20" step="1" value="3" />
+            </div>
+          </div>
+        </div>
+
+        <div id="calc-error" style="font-size:12.5px;color:var(--rose);min-height:18px;"></div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Recipient / Claim</th>
+              <th>Stroops (i128)</th>
+              <th>Amount (7 dec)</th>
+            </tr>
+          </thead>
+          <tbody id="calc-tbody"></tbody>
+        </table>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">Sum Distributed</div>
+            <div class="value" id="calc-sum">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Delta Total Supply</div>
+            <div class="value ok" id="calc-delta">+0.0000000</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
+          <span class="field" style="margin:0;">Generated Soroban CLI Command</span>
+          <button type="button" id="btn-copy-cli" style="padding:5px 10px;font-size:11.5px;">Copy CLI</button>
+        </div>
+        <pre class="console" id="cli-snippet"></pre>
+      </section>
+    </div>
+
+    <footer>
+      <div>
+        MIT License © 2026 <strong>AideaFuture</strong> · Zero external CDN / npm deps · Pure-JS <code>BigInt</code> crypto caveat: client-side opt-in E2EE (not hardware HSM constant-time).
+      </div>
+      <div>
+        <a target="_blank" rel="noopener noreferrer" href="https://github.com/AideaFuture/stellar-orbit-escrow/blob/main/AGENTS.md">AGENTS.md</a>
+        ·
+        <a target="_blank" rel="noopener noreferrer" href="https://github.com/AideaFuture/stellar-orbit-escrow/blob/main/contracts/orbit_escrow/src/lib.rs">lib.rs</a>
+        ·
+        <a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E">Explorer</a>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import {
+      decryptDirectMessage,
+      encryptDirectMessage,
+      formatSidebarPreview,
+      generateE2eeKeypair,
+    } from "./nacl_box_zero_dep.mjs";
+
+    const CONTRACT_ID = "CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E";
+    const TESTNET_RPC = "https://soroban-testnet.stellar.org";
+    const STROOPS_PER_UNIT = 10_000_000n;
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function setTag(id, ok, text) {
+      const el = $(id);
+      el.className = `tag ${ok === null ? "idle" : ok ? "pass" : "fail"}`;
+      el.textContent = text;
+    }
+
+    async function sha256HexBrowser(text) {
+      const data = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function parseStroops(raw) {
+      const s = String(raw ?? "").trim();
+      if (!/^\d+(\.\d{1,7})?$/.test(s)) {
+        throw new Error("Enter a positive decimal with at most 7 decimal places.");
+      }
+      const [whole, frac = ""] = s.split(".");
+      const val = BigInt(whole) * STROOPS_PER_UNIT + BigInt(frac.padEnd(7, "0"));
+      if (val <= 0n) throw new Error("Amount must be strictly greater than zero.");
+      return val;
+    }
+
+    function fmtStroops(val) {
+      const neg = val < 0n;
+      const abs = neg ? -val : val;
+      const whole = abs / STROOPS_PER_UNIT;
+      const frac = (abs % STROOPS_PER_UNIT).toString().padStart(7, "0");
+      return `${neg ? "-" : ""}${whole}.${frac}`;
+    }
+
+    function fmtDelta(val) {
+      return `${val < 0n ? "-" : "+"}${fmtStroops(val < 0n ? -val : val)}`;
+    }
+
+    function copyText(text, btn, idleLabel) {
+      navigator.clipboard?.writeText(text).then(() => {
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = idleLabel; }, 1400);
+      }).catch(() => {});
+    }
+
+    $("btn-copy-contract").addEventListener("click", (e) => {
+      copyText(CONTRACT_ID, e.currentTarget, "Copy ID");
+    });
+
+    // --- 1. Live Stellar Testnet RPC Ping ---
+    async function rpcCall(method) {
+      const res = await fetch(TESTNET_RPC, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+      return json.result;
+    }
+
+    $("btn-ping-rpc").addEventListener("click", async () => {
+      const btn = $("btn-ping-rpc");
+      btn.disabled = true;
+      $("rpc-status-note").textContent = "Querying https://soroban-testnet.stellar.org ...";
+      const t0 = performance.now();
+      try {
+        const [health, latest] = await Promise.all([
+          rpcCall("getHealth"),
+          rpcCall("getLatestLedger"),
+        ]);
+        const rtt = Math.round(performance.now() - t0);
+        $("m-health").textContent = String(health.status || "healthy").toUpperCase();
+        $("m-health").className = "value ok";
+        $("m-ledger").textContent = String(latest.sequence ?? "—");
+        $("m-protocol").textContent = `v${latest.protocolVersion ?? "?"}`;
+        $("m-latency").textContent = `${rtt} ms`;
+        $("rpc-status-note").textContent = `Live response received at ${new Date().toISOString()}`;
+      } catch (err) {
+        $("m-health").textContent = "ERROR";
+        $("m-health").className = "value bad";
+        $("rpc-status-note").textContent = `RPC request failed: ${err.message || err}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // --- 2. Live E2EE Deliverable & SHA-256 Tamper Lab ---
+    let labState = null;
+
+    function base64ToBytesSimple(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function bytesToBase64Simple(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    async function renderLabVerification(envelopeJson, label) {
+      const { buyerKeys, workerKeys, outsiderKeys, expectedSha } = labState;
+      const buyerRes = decryptDirectMessage(envelopeJson, 101, 202, buyerKeys.secretKeyB64);
+      const workerRes = decryptDirectMessage(envelopeJson, 202, 202, workerKeys.secretKeyB64);
+      const outsiderPreview = formatSidebarPreview(
+        { text: envelopeJson, senderId: 202, isEncrypted: true },
+        303,
+        outsiderKeys.secretKeyB64,
+        true,
+      );
+
+      let buyerHashOk = false;
+      let actualSha = "n/a";
+      if (buyerRes.ok) {
+        actualSha = await sha256HexBrowser(buyerRes.display);
+        buyerHashOk = actualSha === expectedSha;
+      }
+
+      setTag("tag-buyer", buyerRes.ok && buyerHashOk, buyerRes.ok && buyerHashOk ? "PASS" : "REJECTED");
+      setTag("tag-worker", workerRes.ok, workerRes.ok ? "PASS" : "REJECTED");
+      setTag("tag-outsider", outsiderPreview === "Encrypted message", `"${outsiderPreview}"`);
+      setTag("tag-mac", buyerRes.ok, buyerRes.ok ? "VALID TAG" : `BLOCKED (${buyerRes.reason})`);
+
+      const envCid = `orbit-e2ee://sha256/${await sha256HexBrowser(envelopeJson)}`;
+      $("e2ee-output").textContent = [
+        `[${label}]`,
+        `buyerPub             : ${buyerKeys.publicKeyB64}`,
+        `workerPub            : ${workerKeys.publicKeyB64}`,
+        `committedSha256      : ${expectedSha}`,
+        `decryptedSha256      : ${actualSha}`,
+        `encryptedEnvelopeCid : ${envCid}`,
+        `buyerDecrypt         : ok=${buyerRes.ok}${buyerRes.reason ? ` reason=${buyerRes.reason}` : ""}`,
+        `workerReloadDecrypt  : ok=${workerRes.ok}${workerRes.reason ? ` reason=${workerRes.reason}` : ""}`,
+        `outsiderPreview      : ${JSON.stringify(outsiderPreview)}`,
+        "",
+        "envelopeJson:",
+        envelopeJson,
+      ].join("\n");
+    }
+
+    $("btn-seal-e2ee").addEventListener("click", async () => {
+      const plaintext = $("deliverable-input").value;
+      const buyerKeys = generateE2eeKeypair();
+      const workerKeys = generateE2eeKeypair();
+      const outsiderKeys = generateE2eeKeypair();
+      const expectedSha = await sha256HexBrowser(plaintext);
+      const envelopeJson = encryptDirectMessage(plaintext, workerKeys, buyerKeys.publicKeyB64);
+
+      labState = { buyerKeys, workerKeys, outsiderKeys, expectedSha, envelopeJson };
+      $("btn-tamper-e2ee").disabled = false;
+      await renderLabVerification(envelopeJson, "SEALED & VERIFIED");
+    });
+
+    $("btn-tamper-e2ee").addEventListener("click", async () => {
+      if (!labState) return;
+      const parsed = JSON.parse(labState.envelopeJson);
+      const rawCt = base64ToBytesSimple(parsed.ct);
+      rawCt[0] ^= 0x01; // flip 1 bit inside Poly1305 tag
+      parsed.ct = bytesToBase64Simple(rawCt);
+      await renderLabVerification(JSON.stringify(parsed), "1-BIT TAMPER ATTACK SIMULATED");
+    });
+
+    // --- 3. 7-Decimal Stroops Conservation Calculator ---
+    let calcMode = "split";
+
+    function updateCalculator() {
+      const errEl = $("calc-error");
+      const tbody = $("calc-tbody");
+      errEl.textContent = "";
+      tbody.innerHTML = "";
+
+      try {
+        if (calcMode === "split") {
+          const total = parseStroops($("split-total").value);
+          const pctRaw = Number($("split-worker-pct").value);
+          if (!Number.isInteger(pctRaw) || pctRaw < 1 || pctRaw > 99) {
+            throw new Error("Worker share must be an integer between 1% and 99%.");
+          }
+          const workerAmt = (total * BigInt(pctRaw)) / 100n;
+          const auditorAmt = total - workerAmt; // exact conservation
+          if (workerAmt <= 0n || auditorAmt <= 0n) {
+            throw new Error("Both split recipients must receive at least 1 stroop.");
+          }
+          const sum = workerAmt + auditorAmt;
+          const delta = sum - total;
+
+          const rows = [
+            { name: `Worker (${pctRaw}%)`, stroops: workerAmt },
+            { name: `Auditor (${100 - pctRaw}% + rem)`, stroops: auditorAmt },
+          ];
+          for (const r of rows) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${r.name}</td><td class="mono">${r.stroops}</td><td class="mono">${fmtStroops(r.stroops)}</td>`;
+            tbody.appendChild(tr);
+          }
+          $("calc-sum").textContent = fmtStroops(sum);
+          $("calc-delta").textContent = fmtDelta(delta);
+          $("calc-delta").className = `value ${delta === 0n ? "ok" : "bad"}`;
+
+          const deadline = Math.floor(Date.now() / 1000) + 3600;
+          $("cli-snippet").textContent = [
+            `stellar contract invoke \\`,
+            `  --id ${CONTRACT_ID} \\`,
+            `  --source orbit-buyer --network testnet -- \\`,
+            `  create_escrow \\`,
+            `  --client <BUYER_G_ADDR> \\`,
+            `  --recipients '[{"address":"<WORKER_G_ADDR>","amount":"${workerAmt}"},{"address":"<AUDITOR_G_ADDR>","amount":"${auditorAmt}"}]' \\`,
+            `  --token $(stellar contract id asset --asset native --network testnet) \\`,
+            `  --total_amount ${total} \\`,
+            `  --spec_hash <64_HEX_SHA256> \\`,
+            `  --deadline ${deadline}`,
+          ].join("\n");
+        } else {
+          const total = parseStroops($("pool-total").value);
+          const claims = Number($("pool-claims").value);
+          if (!Number.isInteger(claims) || claims < 1 || claims > 20) {
+            throw new Error("Claims count must be an integer between 1 and 20.");
+          }
+          const base = total / BigInt(claims);
+          if (base <= 0n) throw new Error("Each share must be at least 1 stroop.");
+          const rem = total % BigInt(claims);
+
+          let sum = 0n;
+          for (let i = 0; i < claims; i++) {
+            const payout = BigInt(i) < rem ? base + 1n : base;
+            sum += payout;
+            const tr = document.createElement("tr");
+            const note = BigInt(i) < rem ? " (+1 rem)" : "";
+            tr.innerHTML = `<td>Claim #${i + 1}${note}</td><td class="mono">${payout}</td><td class="mono">${fmtStroops(payout)}</td>`;
+            tbody.appendChild(tr);
+          }
+          const delta = sum - total;
+          $("calc-sum").textContent = fmtStroops(sum);
+          $("calc-delta").textContent = fmtDelta(delta);
+          $("calc-delta").className = `value ${delta === 0n ? "ok" : "bad"}`;
+
+          $("cli-snippet").textContent = [
+            `stellar contract invoke \\`,
+            `  --id ${CONTRACT_ID} \\`,
+            `  --source orbit-buyer --network testnet -- \\`,
+            `  create_envelope_pool \\`,
+            `  --creator <CREATOR_G_ADDR> \\`,
+            `  --token $(stellar contract id asset --asset native --network testnet) \\`,
+            `  --total_amount ${total} \\`,
+            `  --total_claims ${claims} \\`,
+            `  --duration_seconds 600 \\`,
+            `  --spec_hash <64_HEX_SHA256>`,
+          ].join("\n");
+        }
+      } catch (err) {
+        errEl.textContent = err.message;
+        $("calc-sum").textContent = "—";
+        $("calc-delta").textContent = "INVALID";
+        $("calc-delta").className = "value bad";
+        $("cli-snippet").textContent = "";
+      }
+    }
+
+    $("tab-split").addEventListener("click", () => {
+      calcMode = "split";
+      $("tab-split").classList.add("active");
+      $("tab-split").setAttribute("aria-selected", "true");
+      $("tab-pool").classList.remove("active");
+      $("tab-pool").setAttribute("aria-selected", "false");
+      $("panel-split").classList.remove("hidden");
+      $("panel-pool").classList.add("hidden");
+      updateCalculator();
+    });
+
+    $("tab-pool").addEventListener("click", () => {
+      calcMode = "pool";
+      $("tab-pool").classList.add("active");
+      $("tab-pool").setAttribute("aria-selected", "true");
+      $("tab-split").classList.remove("active");
+      $("tab-split").setAttribute("aria-selected", "false");
+      $("panel-pool").classList.remove("hidden");
+      $("panel-split").classList.add("hidden");
+      updateCalculator();
+    });
+
+    $("split-total").addEventListener("input", updateCalculator);
+    $("split-worker-pct").addEventListener("input", updateCalculator);
+    $("pool-total").addEventListener("input", updateCalculator);
+    $("pool-claims").addEventListener("input", updateCalculator);
+    $("btn-copy-cli").addEventListener("click", (e) => {
+      copyText($("cli-snippet").textContent, e.currentTarget, "Copy CLI");
+    });
+
+    updateCalculator();
+  </script>
+</body>
+</html>
