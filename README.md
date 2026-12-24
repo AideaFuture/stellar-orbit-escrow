@@ -107,7 +107,7 @@ Or trigger the **`Soroban SDK v22 Test & WASM Build`** workflow manually in GitH
 
 ### Live Deployment Verification
 - Network: **Stellar Testnet** (`Test SDF Network ; September 2015`)
-- Status: Ready for one-click Testnet deployment via `scripts/deploy_testnet.sh` or GitHub Actions `workflow_dispatch` (`deploy_testnet=true`). Paste the resulting `ORBIT_ESCROW_CONTRACT_ID` (`C...`) and `EXPLORER_URL` here upon deployment.
+- Status: Ready for one-click Testnet deployment via `scripts/deploy_testnet.sh` or GitHub Actions `workflow_dispatch` - **Status**: Deployed & verified live on Stellar Testnet (`CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`) — [View on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E) · [CI Run #5](https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51618764504)
 
 ---
 
