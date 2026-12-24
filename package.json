@@ -1,0 +1,45 @@
+{
+  "name": "stellar-orbit-escrow",
+  "version": "1.0.0",
+  "description": "Zero-dependency E2EE (X25519 + XSalsa20-Poly1305) agent deliverable bridge and Soroban split-escrow / envelope-drop protocol for Stellar Hacks: Full Orbit.",
+  "type": "module",
+  "license": "MIT",
+  "author": "AideaFuture",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "exports": {
+    ".": {
+      "import": "./src/index.mjs"
+    },
+    "./crypto": {
+      "types": "./src/crypto/nacl_box_zero_dep.d.ts",
+      "import": "./src/crypto/nacl_box_zero_dep.mjs"
+    },
+    "./rpc": {
+      "types": "./src/soroban-rpc-client.d.ts",
+      "import": "./src/soroban-rpc-client.mjs"
+    },
+    "./flow": {
+      "types": "./src/encrypted-escrow-flow.d.ts",
+      "import": "./src/encrypted-escrow-flow.mjs"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/orbit-escrow.test.mjs",
+    "demo": "node demo_stellar_orbit.mjs",
+    "check": "node --check src/crypto/nacl_box_zero_dep.mjs && node --check src/soroban-rpc-client.mjs && node --check src/encrypted-escrow-flow.mjs && node --check src/index.mjs && node --check demo_stellar_orbit.mjs"
+  },
+  "keywords": [
+    "stellar",
+    "soroban",
+    "escrow",
+    "envelope-drop",
+    "e2ee",
+    "nacl-box",
+    "x25519",
+    "xsalsa20-poly1305",
+    "ai-agents",
+    "zero-dependency"
+  ]
+}
