@@ -14,6 +14,7 @@
 > - **Contract ID**: `CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`
 > - **Deployer Address**: `GCEEKZAO3NOVE3JVRNWTFIBN4W4Q6DOD5WYZXIJZCRWUBKMAFHYY7RJF`
 > - **Stellar Expert Explorer**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
+> - **Live Interactive Console (GitHub Pages)**: https://aideafuture.github.io/stellar-orbit-escrow/
 > - **CI Verification & Deploy Run**: https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51618764504
 
 ## Problem & Why Stellar
@@ -50,10 +51,14 @@ flowchart LR
 Requires only **Node.js >= 20** (no dependencies, no API keys, no network needed):
 
 ```bash
+# Option A: Interactive Deep-Space Browser Workbench (http://127.0.0.1:4173/ or double-click web/index.html)
+npm run serve
+
+# Option B: Single-command CLI end-to-end demo
 node demo_stellar_orbit.mjs
 ```
 
-Run the full test suite (14 tests: RFC vectors, OpenSSL cross-check, E2EE tamper/hash rejection, split-escrow conservation, envelope-drop remainder fairness, expiry refunds, JSON-RPC mock, mainnet write guard):
+Run the full test suite (20 tests: RFC 7748 + 1,000-iter ladder, NaCl `beforenm`, Poly1305, OpenSSL cross-check, E2EE tamper/nonce/low-order rejection, duplicate-recipient & upper-bound guards, split-escrow conservation, envelope-drop remainder fairness, expiry refunds & `reclaim_envelope`, browser workbench verification, JSON-RPC mock, mainnet write guard):
 
 ```bash
 npm test
@@ -107,7 +112,10 @@ Or trigger the **`Soroban SDK v22 Test & WASM Build`** workflow manually in GitH
 
 ### Live Deployment Verification
 - Network: **Stellar Testnet** (`Test SDF Network ; September 2015`)
-- Status: Ready for one-click Testnet deployment via `scripts/deploy_testnet.sh` or GitHub Actions `workflow_dispatch` - **Status**: Deployed & verified live on Stellar Testnet (`CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`) — [View on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E) · [CI Run #5](https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51618764504)
+- **Live Contract ID**: **`CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`**
+- **Stellar Expert**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
+- **Live Interactive Console (GitHub Pages)**: https://aideafuture.github.io/stellar-orbit-escrow/
+- **On-Chain E2E Script**: `scripts/run_testnet_e2e.sh` (or trigger GitHub Actions `workflow_dispatch` with `run_testnet_e2e=true`) executes real `create_escrow` -> `commit_deliverable` -> `release_split` and `create_envelope_pool` -> `claim_envelope` transactions against the live contract using Friendbot-funded Testnet accounts.
 
 ---
 
@@ -139,8 +147,13 @@ stellar-orbit-escrow/
 │   ├── encrypted-escrow-flow.mjs      # E2EE deliverable & settlement orchestrator
 │   ├── encrypted-escrow-flow.d.ts
 │   └── index.mjs
-├── test/orbit-escrow.test.mjs         # 14 zero-dep node:test checks
-├── scripts/deploy_testnet.sh          # One-click Testnet build & deploy script
+├── test/orbit-escrow.test.mjs         # 20 zero-dep node:test checks
+├── docs/
+│   ├── index.html                     # Live GitHub Pages Testnet Console & E2EE Lab
+│   └── nacl_box_zero_dep.mjs          # Zero-dep browser crypto module
+├── scripts/
+│   ├── deploy_testnet.sh              # One-click Testnet build & deploy script
+│   └── run_testnet_e2e.sh             # Live Testnet on-chain E2E invoke script
 ├── .github/workflows/ci.yml           # Node 22/24 tests + Soroban WASM build & deploy
 ├── demo_stellar_orbit.mjs             # Single-command end-to-end demo
 ├── AGENTS.md                          # Machine-readable judge/agent guide
