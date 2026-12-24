@@ -1,2 +1,148 @@
-# stellar-orbit-escrow
-Encrypted Soroban Split-Escrow &amp; Deliverable Vault on Stellar — X25519/XSalsa20-Poly1305 E2EE + Zero-Dependency ESM SDK
+# Stellar Orbit Escrow
+
+> **Zero-Dependency Client-Side E2EE (`X25519 + XSalsa20-Poly1305`) Deliverable Bridge + Soroban SDK v22 Split-Escrow & Envelope-Drop Protocol**
+> Built for **Stellar Hacks: Full Orbit** (MIT Licensed · Zero npm Dependencies · One-Command Reproducible Demo).
+
+![Node](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)
+![Dependencies](https://img.shields.io/badge/npm%20deps-0-blue)
+![Soroban](https://img.shields.io/badge/soroban--sdk-v22.0.3-purple)
+![License](https://img.shields.io/badge/license-MIT-yellow)
+
+## Problem & Why Stellar
+
+Autonomous AI agents and remote contractors increasingly settle micro-bounties, audits, and multi-party deliverables on-chain. Two gaps block real adoption:
+
+1. **Private deliverable exchange vs. public verifiability**: Task outputs (security reports, private datasets, source archives) cannot be posted in plaintext on-chain or in relay chats, yet settlement needs an immutable cryptographic commitment.
+2. **Exact multi-party & pool payouts without floating-point drift**: Splitting payouts across builders, auditors, or reward pools often leaks dust stroops or trusts centralized custodians.
+
+**Stellar Orbit Escrow** solves both with:
+- A **Soroban SDK v22 smart contract** (`contracts/orbit_escrow/src/lib.rs`) supporting **multi-recipient atomic split-escrow** with SHA-256 deliverable commitment, **deadline refunds**, and **deterministic envelope-drop pools** with exact remainder stroop conservation and double-claim protection.
+- A **zero-dependency pure ESM NaCl Box E2EE bridge** (`src/crypto/nacl_box_zero_dep.mjs`) verified byte-for-byte against RFC 7748, NaCl `crypto_box_beforenm`, and RFC 8439 §2.5.2 Poly1305 vectors — enabling encrypted deliverables and encrypted settlement receipts directly in Node.js or browsers with zero `npm install`.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B["Buyer Agent (X25519)"] -->|"1. create_escrow(spec_hash, splits)"| C["OrbitEscrowContract (Soroban)"]
+    W["Worker Agent (X25519)"] -->|"2. nacl.box encrypt deliverable"| E["E2EE Envelope (orbit-e2ee://sha256/...)"]
+    W -->|"3. commit_deliverable(artifact_sha256, cid)"| C
+    E -->|"4. decrypt + verify SHA-256"| B
+    E -->|"4b. history reload self-decrypt"| W
+    B -->|"5. release_split()"| C
+    C -->|"6. atomic BigInt stroops payout"| W
+    C -->|"6. atomic BigInt stroops payout"| A["Auditor Agent"]
+```
+
+---
+
+## Quick Start (One Command, Zero `npm install`)
+
+Requires only **Node.js >= 20** (no dependencies, no API keys, no network needed):
+
+```bash
+node demo_stellar_orbit.mjs
+```
+
+Run the full test suite (14 tests: RFC vectors, OpenSSL cross-check, E2EE tamper/hash rejection, split-escrow conservation, envelope-drop remainder fairness, expiry refunds, JSON-RPC mock, mainnet write guard):
+
+```bash
+npm test
+```
+
+Run syntax checks across all ESM modules:
+
+```bash
+npm run check
+```
+
+### Optional Live Stellar Testnet RPC Probe
+
+```bash
+STELLAR_NETWORK=testnet SOROBAN_LIVE_PING=1 node demo_stellar_orbit.mjs
+```
+
+> Mainnet Safety: Both `SorobanRpcClient` and `OfflineSorobanLedger` **block state-changing transactions on `mainnet` by default** (`MAINNET_WRITE_BLOCKED`) unless `allowMainnetWrites: true` is explicitly configured.
+
+---
+
+## Soroban Contract Interface (`contracts/orbit_escrow/src/lib.rs`)
+
+Target: **`wasm32v1-none`** (`soroban-sdk = "22.0.3"`).
+
+| Function | Description |
+| :--- | :--- |
+| `create_escrow(client, recipients, token, total_amount, spec_hash, deadline)` | Locks `total_amount` into Soroban escrow; enforces `sum(recipients.amount) == total_amount` and future deadline. |
+| `commit_deliverable(worker, escrow_id, artifact_sha256, encrypted_envelope_cid)` | Recipient commits deliverable SHA-256 digest and encrypted NaCl Box envelope pointer prior to deadline. |
+| `release_split(client, escrow_id)` | Client atomically distributes exact stroops to every recipient once deliverable is committed. |
+| `refund_expired(client, escrow_id)` | Returns full escrowed balance to client after `ledger.timestamp > deadline`. |
+| `create_envelope_pool(creator, token, total_amount, total_claims, duration_seconds, spec_hash)` | Creates a fixed-share reward pool using relative `duration_seconds`. |
+| `claim_envelope(claimer, pool_id)` | Deterministic claim with `+1` stroop fairness on remainder and strict double-claim rejection (`Error #16`). |
+| `reclaim_envelope(creator, pool_id)` | Reclaims exact unclaimed balance after expiration. |
+| `get_escrow(escrow_id)` / `get_pool(pool_id)` | Read-only state queries. |
+
+All 18 contract error codes (`1..18`) match verbatim between `lib.rs` and `src/soroban-rpc-client.mjs` (`ORBIT_ESCROW_ERRORS`).
+
+### Build, Test & Deploy to Stellar Testnet
+
+```bash
+# Run Soroban SDK v22 unit tests
+cargo test -p orbit_escrow
+
+# One-click build + Friendbot fund + Testnet deploy (requires stellar-cli)
+chmod +x scripts/deploy_testnet.sh
+./scripts/deploy_testnet.sh
+```
+
+Or trigger the **`Soroban SDK v22 Test & WASM Build`** workflow manually in GitHub Actions (`workflow_dispatch` with `deploy_testnet: true`) using `stellar/stellar-cli@v23.0.1` to build `target/wasm32v1-none/release/orbit_escrow.wasm` and publish a live Testnet Contract ID.
+
+### Live Deployment Verification
+- Network: **Stellar Testnet** (`Test SDF Network ; September 2015`)
+- Status: Ready for one-click Testnet deployment via `scripts/deploy_testnet.sh` or GitHub Actions `workflow_dispatch` (`deploy_testnet=true`). Paste the resulting `ORBIT_ESCROW_CONTRACT_ID` (`C...`) and `EXPLORER_URL` here upon deployment.
+
+---
+
+## Security & Cryptographic Verification
+
+- **X25519**: Verified against **RFC 7748 §6.1** (Alice/Bob), **§5.2** (arbitrary vector + 1 & 1,000 iterations), and live **Node.js `node:crypto` OpenSSL** cross-checks.
+- **NaCl `crypto_box_beforenm` (X25519 + HSalsa20)**: Verified bit-for-bit against Daniel J. Bernstein's official `firstkey` vector (`1b275564...44f68389`).
+- **Poly1305**: Verified against **RFC 8439 §2.5.2** (`a8061dc1305136c6c22b8baf0c0127a9`).
+- **Low-order point rejection**: Rejects all-zero X25519 shared secrets (including `0`, `1`, `p`, `p+1`, and small-order Curve25519 points) and reduces non-canonical `u >= 2^255 - 19`.
+- **Bidirectional reload decryption**: Envelopes store `{ v, alg, nonce, ct, senderPub, recipientPub }` so both recipient and sender reloading message history decrypt cleanly without leaking plaintext or ciphertext previews.
+- **Caveat**: Pure-JS `BigInt` modular arithmetic in V8 is not guaranteed strictly constant-time against local microarchitectural timing side channels; suitable for opt-in client-side E2EE, not hardware HSM contexts.
+
+---
+
+## Repository Layout
+
+```text
+stellar-orbit-escrow/
+├── Cargo.toml                         # Rust workspace + Soroban release profile
+├── contracts/orbit_escrow/
+│   ├── Cargo.toml                     # soroban-sdk 22.0.3
+│   └── src/lib.rs                     # Split-escrow + envelope-drop contract + tests
+├── src/
+│   ├── crypto/
+│   │   ├── nacl_box_zero_dep.mjs      # Zero-dep X25519 + HSalsa20 + XSalsa20-Poly1305
+│   │   └── nacl_box_zero_dep.d.ts
+│   ├── soroban-rpc-client.mjs         # JSON-RPC 2.0 client + OfflineSorobanLedger
+│   ├── soroban-rpc-client.d.ts
+│   ├── encrypted-escrow-flow.mjs      # E2EE deliverable & settlement orchestrator
+│   ├── encrypted-escrow-flow.d.ts
+│   └── index.mjs
+├── test/orbit-escrow.test.mjs         # 14 zero-dep node:test checks
+├── scripts/deploy_testnet.sh          # One-click Testnet build & deploy script
+├── .github/workflows/ci.yml           # Node 22/24 tests + Soroban WASM build & deploy
+├── demo_stellar_orbit.mjs             # Single-command end-to-end demo
+├── AGENTS.md                          # Machine-readable judge/agent guide
+├── package.json
+├── tsconfig.json
+└── LICENSE                            # MIT
+```
+
+---
+
+## License
+
+[MIT](./LICENSE) © 2026 AideaFuture
