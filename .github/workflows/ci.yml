@@ -37,7 +37,7 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Syntax check ESM modules
         run: npm run check
-      - name: Run zero-dependency test suite (14 tests)
+      - name: Run zero-dependency test suite (20 tests)
         run: npm test
       - name: Run end-to-end offline Soroban + E2EE demo
         run: npm run demo
@@ -57,20 +57,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAR_URL=$(curl -sfL -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/repos/stellar/stellar-cli/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d.get('assets',[]) if 'x86_64-unknown-linux-gnu.tar.gz' in a['name']))" || true)
-          if [ -z "${TAR_URL}" ]; then
-            TAR_URL="https://github.com/stellar/stellar-cli/releases/download/v23.0.1/stellar-cli-23.0.1-x86_64-unknown-linux-gnu.tar.gz"
-          fi
+          TAR_URL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" https://api.github.com/repos/stellar/stellar-cli/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d.get('assets',[]) if 'x86_64-unknown-linux-gnu.tar.gz' in a['name']))")
           mkdir -p "$HOME/.local/bin"
-          curl -sfL "$TAR_URL" | tar -xz -C "$HOME/.local/bin"
+          curl -sL "$TAR_URL" | tar -xz -C "$HOME/.local/bin"
           chmod +x "$HOME/.local/bin/stellar"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/stellar" --version
       - name: Run Soroban contract unit tests
-        run: |
-          cargo generate-lockfile
-          cargo update -p ed25519-dalek@3.0.0 --precise 2.2.0 || true
-          cargo test -p orbit_escrow
+        run: cargo test -p orbit_escrow
       - name: Build optimized Soroban WASM
         run: stellar contract build
       - name: Optional Testnet deploy via Friendbot (workflow_dispatch)
