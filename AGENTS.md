@@ -24,7 +24,7 @@ Verifies:
 ## 3. Automated Test Commands
 ```bash
 npm run check   # Syntax-check all pure ESM modules
-npm test        # Run 14 node:test assertions (RFC 7748, Poly1305, E2EE, Soroban state machine, RPC mocks)
+npm test        # Run 20 node:test assertions (RFC 7748, Poly1305, E2EE, Soroban state machine, RPC mocks)
 cargo test -p orbit_escrow   # Run Rust Soroban SDK v22 contract tests (in Rust/CI environment)
 ```
 
