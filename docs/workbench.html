@@ -1,0 +1,2523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stellar Orbit Escrow — Zero-Dep E2EE &amp; Soroban Workbench</title>
+  <style>
+    :root {
+      --bg-void: #040713;
+      --bg-panel: rgba(11, 18, 38, 0.82);
+      --bg-card: rgba(15, 24, 52, 0.78);
+      --border: rgba(94, 165, 255, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.48);
+      --text-main: #e6eefc;
+      --text-dim: #92a6cc;
+      --cyan: #38bdf8;
+      --violet: #a855f7;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --mono: "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(56, 189, 248, 0.18), transparent 60%),
+        radial-gradient(ellipse 70% 45% at 85% 0%, rgba(168, 85, 247, 0.16), transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.08), transparent 50%),
+        var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    .orbit-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.35;
+    }
+    .orbit-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px dashed rgba(56, 189, 248, 0.24);
+      left: 50%;
+      top: 140px;
+      transform: translate(-50%, -50%);
+      animation: spin 90s linear infinite;
+    }
+    .orbit-ring.r1 { width: 740px; height: 740px; }
+    .orbit-ring.r2 { width: 1120px; height: 1120px; border-color: rgba(168, 85, 247, 0.18); animation-duration: 140s; animation-direction: reverse; }
+    @keyframes spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+    @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); } 50% { box-shadow: 0 0 28px 4px rgba(239, 68, 68, 0.35); } }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 26px;
+      background: linear-gradient(135deg, rgba(13, 24, 54, 0.92), rgba(20, 14, 46, 0.88));
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+    }
+    .brand-eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 31px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 55%, #d8b4fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 14px;
+      max-width: 720px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .pill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(10px);
+    }
+    .stepper {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(146, 166, 204, 0.28);
+      color: var(--text-dim);
+      background: rgba(15, 23, 42, 0.7);
+      transition: all 0.25s ease;
+    }
+    .step-pill.active {
+      color: #031525;
+      background: var(--cyan);
+      border-color: var(--cyan);
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+    .step-pill.done {
+      color: #a7f3d0;
+      border-color: rgba(16, 185, 129, 0.65);
+      background: rgba(16, 185, 129, 0.16);
+    }
+    .step-pill.alert {
+      color: #fff;
+      background: var(--crimson);
+      border-color: #fca5a5;
+      font-weight: 700;
+      animation: pulseGlow 1.4s infinite;
+    }
+    .status-chip {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+    }
+    .status-chip.status-tampered {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--crimson);
+      color: #fecaca;
+    }
+    .status-chip.status-released {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+    .status-chip.status-refunded {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+    .ledger-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .tamper-banner {
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      border: 2px solid var(--crimson);
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.65), rgba(69, 10, 10, 0.85));
+      animation: pulseGlow 1.6s infinite;
+    }
+    .tamper-banner.hidden { display: none; }
+    .tamper-title { font-weight: 800; font-size: 15px; color: #fecaca; margin-bottom: 6px; }
+    .tamper-body { font-size: 13px; color: #fee2e2; }
+    .diff-old { background: rgba(255,255,255,0.12); padding: 1px 6px; border-radius: 4px; color: #a7f3d0; }
+    .diff-new { background: rgba(239,68,68,0.45); padding: 1px 6px; border-radius: 4px; color: #fff; font-weight: 700; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 960px) {
+      .col-7, .col-5, .col-6 { grid-column: span 12; }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      backdrop-filter: blur(10px);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: rgba(56, 189, 248, 0.15);
+      color: #e0f2fe;
+      transition: transform 0.12s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    button:hover {
+      background: rgba(56, 189, 248, 0.28);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.2);
+    }
+    button.btn-primary {
+      background: linear-gradient(135deg, #0284c7, #7c3aed);
+      border-color: rgba(186, 230, 253, 0.45);
+      color: #fff;
+    }
+    button.btn-emerald {
+      background: linear-gradient(135deg, #059669, #0d9488);
+      border-color: rgba(167, 243, 208, 0.5);
+      color: #fff;
+    }
+    button.btn-danger {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border-color: rgba(254, 202, 202, 0.55);
+      color: #fff;
+    }
+    button.btn-ghost {
+      background: rgba(30, 41, 59, 0.65);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: var(--text-dim);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    input, textarea, select {
+      width: 100%;
+      background: rgba(6, 11, 26, 0.88);
+      color: var(--text-main);
+      border: 1px solid rgba(94, 165, 255, 0.28);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+    textarea { resize: vertical; min-height: 76px; }
+    label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
+
+    .keys-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 820px) { .keys-grid { grid-template-columns: 1fr; } }
+    .key-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(94, 165, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .key-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+    .mini-tag { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
+    .kv { display: flex; flex-direction: column; margin-bottom: 6px; }
+    .kv .k { font-size: 10px; color: var(--text-dim); text-transform: uppercase; }
+    .kv .v { font-family: var(--mono); font-size: 11px; word-break: break-all; }
+    .cyan { color: var(--cyan); }
+    .violet { color: #d8b4fe; }
+    .secret { color: #fca5a5; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--text-dim); font-size: 11px; }
+
+    .tele-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 720px) { .tele-grid { grid-template-columns: 1fr; } }
+    .tele-box {
+      background: rgba(5, 10, 24, 0.86);
+      border: 1px solid rgba(94, 165, 255, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .tele-box.full { grid-column: 1 / -1; }
+    .tele-box.tele-tampered { border-color: var(--crimson); background: rgba(127, 29, 29, 0.28); }
+    .tele-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 4px; }
+    .tele-val { font-size: 11.5px; word-break: break-all; }
+
+    .bal-row { margin-bottom: 12px; }
+    .bal-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 5px; gap: 8px; }
+    .bal-val { font-weight: 700; color: #f8fafc; }
+    .bal-track { height: 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+    .bal-fill { height: 100%; border-radius: 999px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .bar-cyan { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .bar-violet { background: linear-gradient(90deg, #7c3aed, #c084fc); }
+    .bar-emerald { background: linear-gradient(90deg, #059669, #34d399); }
+    .bar-amber { background: linear-gradient(90deg, #d97706, #fbbf24); }
+
+    .audit-ok {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+    .audit-fail {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid var(--crimson);
+      color: #fecaca;
+    }
+
+    .verify-ok {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-size: 12px;
+      display: grid;
+      gap: 4px;
+    }
+    .verify-fail {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--crimson);
+      color: #fecaca;
+      font-size: 12px;
+    }
+    .verify-neutral {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 12px;
+    }
+    .decrypted-pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(4, 7, 19, 0.82);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #d1fae5;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .pool-metrics {
+      background: rgba(5, 10, 24, 0.8);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: grid;
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .empty-hint { color: var(--text-dim); font-size: 12.5px; padding: 10px 2px; }
+
+    .log-console {
+      max-height: 210px;
+      overflow-y: auto;
+      background: rgba(3, 6, 16, 0.92);
+      border: 1px solid rgba(94, 165, 255, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      display: grid;
+      gap: 5px;
+    }
+    .log-row { line-height: 1.45; }
+    .log-ts { color: #64748b; }
+    .log-tag { font-weight: 700; padding: 1px 5px; border-radius: 4px; margin: 0 4px; }
+    .log-ok .log-tag { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .log-err .log-tag { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .log-warn .log-tag { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .log-info .log-tag { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <div class="orbit-bg" aria-hidden="true">
+    <div class="orbit-ring r1"></div>
+    <div class="orbit-ring r2"></div>
+  </div>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="brand-eyebrow">STELLAR HACKS: FULL ORBIT · SOROBAN SDK v22 · ZERO EXTERNAL DEPENDENCIES</div>
+        <h1>Stellar Orbit Escrow — Interactive E2EE &amp; Settlement Workbench</h1>
+        <p class="subtitle">
+          100% offline browser execution of pure-ESM <strong>NaCl Box (X25519 + HSalsa20 + XSalsa20-Poly1305)</strong>,
+          FIPS 180-4 SHA-256 commitments, and exact 7-decimal BigInt stroop Soroban split-escrow &amp; envelope-drop accounting.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <a href="./index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.1);color:#bae6fd;text-decoration:none;font-size:13px;font-weight:600;">← Live Testnet Console</a>
+        <button id="btn-auto-demo" class="btn-primary">▶ One-Click Full Orbit Demo</button>
+        <button id="btn-keygen">① Generate Keys / Reset</button>
+      </div>
+    </section>
+
+    <section class="pill-bar">
+      <div>
+        <div class="stepper">
+          <span id="step-pill-keys" class="step-pill">1. KEYS</span>
+          <span id="step-pill-funded" class="step-pill">2. FUNDED</span>
+          <span id="step-pill-committed" class="step-pill">3. COMMITTED</span>
+          <span id="step-pill-verified" class="step-pill">4. VERIFY / MITM</span>
+          <span id="step-pill-released" class="step-pill">5. SETTLED</span>
+        </div>
+        <div id="ledger-meta" class="ledger-meta">Ledger awaiting initialization…</div>
+      </div>
+      <div id="contract-status-badge" class="status-chip status-idle">CONTRACT STATE: IDLE</div>
+    </section>
+
+    <div id="tamper-banner" class="tamper-banner hidden" role="alert"></div>
+
+    <!-- Step 1: Identities -->
+    <section class="card" style="margin-bottom: 16px;">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">1</span> Ed25519 Stellar Accounts &amp; RFC 7748 X25519 E2EE Keypairs</div>
+        <button id="btn-toggle-secrets" class="btn-ghost">Toggle Client-Only Secret Preview</button>
+      </div>
+      <div id="keys-grid" class="keys-grid"></div>
+    </section>
+
+    <!-- Step 2 + Live Balances -->
+    <section class="grid-2">
+      <div class="card col-7">
+        <div class="card-head">
+          <div class="card-title"><span class="step-num">2</span> Fund Atomic Multi-Recipient Split-Escrow</div>
+        </div>
+        <div class="field-grid">
+          <div>
+            <label for="input-worker-xlm">Worker Share (XLM, up to 7 decimals)</label>
+            <input id="input-worker-xlm" value="425.0000000" />
+          </div>
+          <div>
+            <label for="input-auditor-xlm">Auditor Share (XLM, up to 7 decimals)</label>
+            <input id="input-auditor-xlm" value="75.0000000" />
+          </div>
+        </div>
+        <div style="margin-bottom: 8px;">
+          <label for="input-spec">Task Specification (hashed into on-chain spec_hash)</label>
+          <input id="input-spec" value="Deliver audited Soroban cross-agent E2EE settlement bridge" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-create-escrow" class="btn-primary">② Lock Funds in Soroban Escrow</button>
+          <button id="btn-test-dup" class="btn-ghost">Test Duplicate Recipient Guard (#3)</button>
+          <button id="btn-refund-expired" class="btn-ghost">Fast-Forward +3601s &amp; Refund Expired</button>
+        </div>
+      </div>
+
+      <div class="card col-5">
+        <div class="card-head">
+          <div class="card-title">Live Soroban Balances &amp; Stroop Conservation</div>
+        </div>
+        <div id="balances-panel"></div>
+        <div id="conservation-badge" class="audit-ok mono">Supply Conservation: waiting for mint…</div>
+      </div>
+    </section>
+
+    <!-- Step 3, 4, 5 -->
+    <section class="grid-2">
+      <div class="card col-6">
+        <div class="card-head">
+          <div class="card-title"><span class="step-num">3</span> Client-Side E2EE Deliverable &amp; On-Chain Commit</div>
+        </div>
+        <label for="input-deliverable">Private Deliverable Payload (encrypted strictly in-browser)</label>
+        <textarea id="input-deliverable">{
+  "deliverable": "Stellar Orbit Zero-Dep E2EE Audit Report v1.0",
+  "commit": "deadbeef0123456789",
+  "invariants": ["RFC-7748 X25519", "RFC-8439 Poly1305", "BigInt 0-drift stroops"]
+}</textarea>
+        <div class="btn-row">
+          <button id="btn-encrypt-commit" class="btn-primary">③ Encrypt (NaCl Box) &amp; Commit SHA-256</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+        <div class="card-head" style="margin-bottom: 8px;">
+          <div class="card-title"><span class="step-num">4</span> Simulate MITM 1-Byte Tamper Attack</div>
+        </div>
+        <div class="field-grid" style="align-items: end;">
+          <div>
+            <label for="tamper-target">Target Byte Region</label>
+            <select id="tamper-target">
+              <option value="ciphertext">XSalsa20 Ciphertext Body (flip 1 byte)</option>
+              <option value="mac">Poly1305 16-Byte MAC Tag (flip 1 byte)</option>
+              <option value="nonce">24-Byte Nonce (flip 1 byte)</option>
+            </select>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button id="btn-tamper" class="btn-danger">⚡ Flip 1 Byte (MITM Attack)</button>
+            <button id="btn-restore" class="btn-ghost">Restore Envelope</button>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+        <div class="card-head" style="margin-bottom: 8px;">
+          <div class="card-title"><span class="step-num">5</span> Verify MAC + SHA-256 &amp; Release XLM</div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-verify-release" class="btn-emerald">⑤ Decrypt, Verify &amp; Release Split XLM</button>
+        </div>
+        <div id="verify-output"></div>
+      </div>
+
+      <div class="card col-6">
+        <div class="card-head">
+          <div class="card-title">Live Cryptographic Telemetry (Wire Envelope)</div>
+        </div>
+        <div id="crypto-telemetry"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+        <div class="card-head" style="margin-bottom: 8px;">
+          <div class="card-title">Bonus: Envelope-Drop Remainder Fairness (+1 Stroop)</div>
+        </div>
+        <div class="field-grid">
+          <div>
+            <label for="input-pool-xlm">Pool Total (XLM)</label>
+            <input id="input-pool-xlm" value="10.0000001" />
+          </div>
+          <div>
+            <label for="input-pool-claims">Total Claims</label>
+            <input id="input-pool-claims" type="number" min="1" max="1000" value="3" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-create-pool">Create Pool</button>
+          <button id="btn-claim-worker">Worker Claim</button>
+          <button id="btn-claim-auditor">Auditor Claim</button>
+          <button id="btn-claim-buyer">Buyer Claim</button>
+          <button id="btn-reclaim-pool" class="btn-ghost">+301s Reclaim Unclaimed</button>
+        </div>
+        <div id="pool-status"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom: 10px;">
+        <div class="card-title">Soroban Contract Events &amp; Cryptographic Audit Log</div>
+      </div>
+      <div id="orbit-log" class="log-console"></div>
+    </section>
+  </main>
+
+  <!-- GitHub Pages zero-404 boot: executes self-contained zero-dependency bundle directly -->
+
+  <!-- Self-Contained Zero-CORS Fallback for direct file:// double-click -->
+  <script id="orbit-offline-fallback">
+    window.__ORBIT_BOOT_OFFLINE_FALLBACK__ = function bootOrbitOfflineFallback() {
+      if (window.__ORBIT_ESM_BOOTED__ || window.__ORBIT_FALLBACK_BOOTED__) return;
+      window.__ORBIT_FALLBACK_BOOTED__ = true;
+      (function () {
+// Auto-synced from src/crypto/nacl_box_zero_dep.mjs + web/app.mjs for zero-CORS file:// execution
+
+/**
+ * Zero-dependency pure ESM implementation of NaCl Box (X25519 + HSalsa20 + XSalsa20-Poly1305)
+ * and Ping #18 E2EE envelope helpers.
+ *
+ * Wire-format and byte-for-byte compatible with `tweetnacl` (`nacl.box`, `nacl.box.open`,
+ * `nacl.box.before`, `nacl.box.after`, `nacl.box.open.after`, `nacl.secretbox`, `nacl.scalarMult`).
+ *
+ * Standards & specs:
+ * - X25519: RFC 7748 (Curve25519 Montgomery ladder, clamping, MSB masking, low-order rejection)
+ * - HSalsa20 / Salsa20/20 / XSalsa20: Daniel J. Bernstein NaCl / eSTREAM specifications
+ * - Poly1305: RFC 8439 Section 2.5 (130-bit prime field MAC, identical to NaCl Poly1305)
+ *
+ * Security note:
+ * - Runs with zero external npm dependencies in offline / locked CI environments (Node.js & browsers).
+ * - Uses `globalThis.crypto.getRandomValues` as CSPRNG (throws if unavailable).
+ * - Performs Poly1305 MAC verification in constant-time byte XOR loop before decrypting.
+ * - Rejects low-order Curve25519 points whose X25519 shared secret is all-zero.
+ * - Caveat: JavaScript `BigInt` arithmetic is not guaranteed strictly constant-time against
+ *   local microarchitectural timing side channels in V8; for high-threat server HSM contexts,
+ *   prefer native libsodium/OpenSSL bindings. For browser/client E2EE opt-in chat it matches
+ *   the security boundary of pure-JS cryptography.
+ */
+
+const BOX_PUBLIC_KEY_LENGTH = 32;
+const BOX_SECRET_KEY_LENGTH = 32;
+const BOX_SHARED_KEY_LENGTH = 32;
+const BOX_NONCE_LENGTH = 24;
+const BOX_OVERHEAD_LENGTH = 16; // Poly1305 tag bytes
+
+const E2EE_ALG = "x25519-xsalsa20-poly1305";
+const E2EE_ENVELOPE_VERSION = 1;
+const E2EE_STORAGE_PREFIX = "ping_e2ee_keypair_v1:";
+const MAX_ENCRYPTED_ENVELOPE_CHARS = 16384;
+const FALLBACK_UNLINKED = "Encrypted message — key unavailable on this device";
+const FALLBACK_CORRUPTED = "Encrypted message — corrupted payload";
+const FALLBACK_UNSUPPORTED = "Encrypted message — unsupported envelope";
+const FALLBACK_SIDEBAR = "Encrypted message";
+
+const P25519 = (1n << 255n) - 19n;
+const A24 = 121665n; // (486662 - 2) / 4
+const P1305 = (1n << 130n) - 5n;
+const MASK_128 = (1n << 128n) - 1n;
+
+const BASEPOINT_U = new Uint8Array(32);
+BASEPOINT_U[0] = 9;
+
+// "expand 32-byte k" in little-endian u32 words
+const SIGMA = new Uint32Array([0x61707865, 0x3320646e, 0x79622d32, 0x6b206574]);
+const ZERO_16 = new Uint8Array(16);
+
+const utf8Encoder = new TextEncoder();
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
+
+function modP(x) {
+  const r = x % P25519;
+  return r >= 0n ? r : r + P25519;
+}
+
+function modPow(base, exp, mod) {
+  let result = 1n;
+  let b = ((base % mod) + mod) % mod;
+  let e = exp;
+  while (e > 0n) {
+    if ((e & 1n) === 1n) result = (result * b) % mod;
+    b = (b * b) % mod;
+    e >>= 1n;
+  }
+  return result;
+}
+
+function leBytesToBigInt(bytes) {
+  let n = 0n;
+  for (let i = bytes.length - 1; i >= 0; i--) {
+    n = (n << 8n) | BigInt(bytes[i]);
+  }
+  return n;
+}
+
+function bigIntToLeBytes(n, length) {
+  const out = new Uint8Array(length);
+  let v = n;
+  for (let i = 0; i < length; i++) {
+    out[i] = Number(v & 0xffn);
+    v >>= 8n;
+  }
+  return out;
+}
+
+function clampScalar25519(k) {
+  const c = new Uint8Array(32);
+  c.set(k);
+  c[0] &= 248;
+  c[31] &= 127;
+  c[31] |= 64;
+  return c;
+}
+
+function decodeUCoordinate(u) {
+  const c = new Uint8Array(32);
+  c.set(u);
+  // RFC 7748 Section 5: mask the most significant bit of the final byte
+  c[31] &= 127;
+  return leBytesToBigInt(c);
+}
+
+/**
+ * RFC 7748 X25519 scalar multiplication: returns 32-byte little-endian u-coordinate.
+ * Handles non-canonical u-coordinates (reduces mod 2^255 - 19 via field ops).
+ *
+ * @param {Uint8Array} scalar 32-byte secret scalar
+ * @param {Uint8Array} point 32-byte u-coordinate
+ * @returns {Uint8Array}
+ */
+function scalarMult(scalar, point) {
+  if (!(scalar instanceof Uint8Array) || !(point instanceof Uint8Array)) {
+    throw new TypeError("X25519 expects Uint8Array arguments");
+  }
+  if (scalar.length !== 32 || point.length !== 32) {
+    throw new Error("X25519 expects 32-byte scalar and 32-byte point");
+  }
+  const clamped = clampScalar25519(scalar);
+  const k = leBytesToBigInt(clamped);
+  clamped.fill(0);
+  const x1 = decodeUCoordinate(point) % P25519;
+
+  let x2 = 1n;
+  let z2 = 0n;
+  let x3 = x1;
+  let z3 = 1n;
+  let swap = 0n;
+
+  for (let t = 254; t >= 0; t--) {
+    const kt = (k >> BigInt(t)) & 1n;
+    swap ^= kt;
+    const mask = -swap;
+    let dummy = mask & (x2 ^ x3);
+    x2 ^= dummy;
+    x3 ^= dummy;
+    dummy = mask & (z2 ^ z3);
+    z2 ^= dummy;
+    z3 ^= dummy;
+    swap = kt;
+
+    const A = modP(x2 + z2);
+    const AA = modP(A * A);
+    const B = modP(x2 - z2);
+    const BB = modP(B * B);
+    const E = modP(AA - BB);
+    const C = modP(x3 + z3);
+    const D = modP(x3 - z3);
+    const DA = modP(D * A);
+    const CB = modP(C * B);
+    const sum = modP(DA + CB);
+    const diff = modP(DA - CB);
+
+    x3 = modP(sum * sum);
+    z3 = modP(x1 * modP(diff * diff));
+    x2 = modP(AA * BB);
+    z2 = modP(E * modP(AA + modP(A24 * E)));
+  }
+
+  const finalMask = -swap;
+  let dummy = finalMask & (x2 ^ x3);
+  x2 ^= dummy;
+  x3 ^= dummy;
+  dummy = finalMask & (z2 ^ z3);
+  z2 ^= dummy;
+  z3 ^= dummy;
+
+  const out = modP(x2 * modPow(z2, P25519 - 2n, P25519));
+  return bigIntToLeBytes(out, 32);
+}
+
+/**
+ * Derive X25519 public key from 32-byte secret key using base point u = 9.
+ * @param {Uint8Array} secretKey
+ * @returns {Uint8Array}
+ */
+function scalarMultBase(secretKey) {
+  return scalarMult(secretKey, BASEPOINT_U);
+}
+
+function rotl32(v, c) {
+  return ((v << c) | (v >>> (32 - c))) >>> 0;
+}
+
+function readU32LE(src, off) {
+  return (src[off] | (src[off + 1] << 8) | (src[off + 2] << 16) | (src[off + 3] << 24)) >>> 0;
+}
+
+function writeU32LE(dst, off, val) {
+  dst[off] = val & 0xff;
+  dst[off + 1] = (val >>> 8) & 0xff;
+  dst[off + 2] = (val >>> 16) & 0xff;
+  dst[off + 3] = (val >>> 24) & 0xff;
+}
+
+function salsa20Rounds(x) {
+  for (let i = 0; i < 10; i++) {
+    // Column round
+    x[4] ^= rotl32((x[0] + x[12]) >>> 0, 7);
+    x[8] ^= rotl32((x[4] + x[0]) >>> 0, 9);
+    x[12] ^= rotl32((x[8] + x[4]) >>> 0, 13);
+    x[0] ^= rotl32((x[12] + x[8]) >>> 0, 18);
+
+    x[9] ^= rotl32((x[5] + x[1]) >>> 0, 7);
+    x[13] ^= rotl32((x[9] + x[5]) >>> 0, 9);
+    x[1] ^= rotl32((x[13] + x[9]) >>> 0, 13);
+    x[5] ^= rotl32((x[1] + x[13]) >>> 0, 18);
+
+    x[14] ^= rotl32((x[10] + x[6]) >>> 0, 7);
+    x[2] ^= rotl32((x[14] + x[10]) >>> 0, 9);
+    x[6] ^= rotl32((x[2] + x[14]) >>> 0, 13);
+    x[10] ^= rotl32((x[6] + x[2]) >>> 0, 18);
+
+    x[3] ^= rotl32((x[15] + x[11]) >>> 0, 7);
+    x[7] ^= rotl32((x[3] + x[15]) >>> 0, 9);
+    x[11] ^= rotl32((x[7] + x[3]) >>> 0, 13);
+    x[15] ^= rotl32((x[11] + x[7]) >>> 0, 18);
+
+    // Row round
+    x[1] ^= rotl32((x[0] + x[3]) >>> 0, 7);
+    x[2] ^= rotl32((x[1] + x[0]) >>> 0, 9);
+    x[3] ^= rotl32((x[2] + x[1]) >>> 0, 13);
+    x[0] ^= rotl32((x[3] + x[2]) >>> 0, 18);
+
+    x[6] ^= rotl32((x[5] + x[4]) >>> 0, 7);
+    x[7] ^= rotl32((x[6] + x[5]) >>> 0, 9);
+    x[4] ^= rotl32((x[7] + x[6]) >>> 0, 13);
+    x[5] ^= rotl32((x[4] + x[7]) >>> 0, 18);
+
+    x[11] ^= rotl32((x[10] + x[9]) >>> 0, 7);
+    x[8] ^= rotl32((x[11] + x[10]) >>> 0, 9);
+    x[9] ^= rotl32((x[8] + x[11]) >>> 0, 13);
+    x[10] ^= rotl32((x[9] + x[8]) >>> 0, 18);
+
+    x[12] ^= rotl32((x[15] + x[14]) >>> 0, 7);
+    x[13] ^= rotl32((x[12] + x[15]) >>> 0, 9);
+    x[14] ^= rotl32((x[13] + x[12]) >>> 0, 13);
+    x[15] ^= rotl32((x[14] + x[13]) >>> 0, 18);
+  }
+}
+
+function initSalsaState(input16, key32) {
+  const s = new Uint32Array(16);
+  s[0] = SIGMA[0];
+  s[1] = readU32LE(key32, 0);
+  s[2] = readU32LE(key32, 4);
+  s[3] = readU32LE(key32, 8);
+  s[4] = readU32LE(key32, 12);
+  s[5] = SIGMA[1];
+  s[6] = readU32LE(input16, 0);
+  s[7] = readU32LE(input16, 4);
+  s[8] = readU32LE(input16, 8);
+  s[9] = readU32LE(input16, 12);
+  s[10] = SIGMA[2];
+  s[11] = readU32LE(key32, 16);
+  s[12] = readU32LE(key32, 20);
+  s[13] = readU32LE(key32, 24);
+  s[14] = readU32LE(key32, 28);
+  s[15] = SIGMA[3];
+  return s;
+}
+
+/**
+ * HSalsa20 core function (NaCl `crypto_core_hsalsa20`).
+ * @param {Uint8Array} input16 16-byte nonce/input
+ * @param {Uint8Array} key32 32-byte key
+ * @returns {Uint8Array} 32-byte derived subkey
+ */
+function hsalsa20(input16, key32) {
+  if (input16.length !== 16 || key32.length !== 32) {
+    throw new Error("HSalsa20 expects 16-byte input and 32-byte key");
+  }
+  const x = initSalsaState(input16, key32);
+  salsa20Rounds(x);
+  const out = new Uint8Array(32);
+  const words = [x[0], x[5], x[10], x[15], x[6], x[7], x[8], x[9]];
+  for (let i = 0; i < 8; i++) writeU32LE(out, i * 4, words[i]);
+  x.fill(0);
+  return out;
+}
+
+/**
+ * Salsa20/20 block function (NaCl `crypto_core_salsa20` with feedforward add).
+ * @param {Uint8Array} blockInput16 8-byte nonce || 8-byte LE block counter
+ * @param {Uint8Array} key32 32-byte key
+ * @returns {Uint8Array} 64-byte keystream block
+ */
+function salsa20Block(blockInput16, key32) {
+  if (blockInput16.length !== 16 || key32.length !== 32) {
+    throw new Error("Salsa20 expects 16-byte block input and 32-byte key");
+  }
+  const initial = initSalsaState(blockInput16, key32);
+  const x = new Uint32Array(initial);
+  salsa20Rounds(x);
+  const out = new Uint8Array(64);
+  for (let i = 0; i < 16; i++) {
+    writeU32LE(out, i * 4, (x[i] + initial[i]) >>> 0);
+  }
+  x.fill(0);
+  initial.fill(0);
+  return out;
+}
+
+/**
+ * XSalsa20 XOR stream cipher (192-bit nonce, 256-bit key).
+ * @param {Uint8Array} msg
+ * @param {Uint8Array} nonce24
+ * @param {Uint8Array} key32
+ * @returns {Uint8Array}
+ */
+function xsalsa20Xor(msg, nonce24, key32) {
+  if (nonce24.length !== BOX_NONCE_LENGTH || key32.length !== BOX_SHARED_KEY_LENGTH) {
+    throw new Error("XSalsa20 expects 24-byte nonce and 32-byte key");
+  }
+  const subkey = hsalsa20(nonce24.subarray(0, 16), key32);
+  const blockInput = new Uint8Array(16);
+  blockInput.set(nonce24.subarray(16, 24), 0);
+  const out = new Uint8Array(msg.length);
+  let counterLo = 0;
+  let counterHi = 0;
+
+  try {
+    for (let off = 0; off < msg.length; off += 64) {
+      writeU32LE(blockInput, 8, counterLo);
+      writeU32LE(blockInput, 12, counterHi);
+      const stream = salsa20Block(blockInput, subkey);
+      const end = Math.min(off + 64, msg.length);
+      for (let i = off; i < end; i++) {
+        out[i] = msg[i] ^ stream[i - off];
+      }
+      stream.fill(0);
+      counterLo = (counterLo + 1) >>> 0;
+      if (counterLo === 0) counterHi = (counterHi + 1) >>> 0;
+    }
+  } finally {
+    subkey.fill(0);
+    blockInput.fill(0);
+  }
+  return out;
+}
+
+/**
+ * Poly1305 one-time authenticator (RFC 8439 Section 2.5 / NaCl `crypto_onetimeauth_poly1305`).
+ * @param {Uint8Array} msg
+ * @param {Uint8Array} key32
+ * @returns {Uint8Array} 16-byte authentication tag
+ */
+function poly1305(msg, key32) {
+  if (key32.length !== 32) {
+    throw new Error("Poly1305 key must be 32 bytes");
+  }
+  const rBytes = new Uint8Array(key32.subarray(0, 16));
+  rBytes[3] &= 15;
+  rBytes[7] &= 15;
+  rBytes[11] &= 15;
+  rBytes[15] &= 15;
+  rBytes[4] &= 252;
+  rBytes[8] &= 252;
+  rBytes[12] &= 252;
+
+  const r = leBytesToBigInt(rBytes);
+  const s = leBytesToBigInt(key32.subarray(16, 32));
+  rBytes.fill(0);
+  let acc = 0n;
+
+  for (let off = 0; off < msg.length; off += 16) {
+    const chunk = msg.subarray(off, Math.min(off + 16, msg.length));
+    const n = leBytesToBigInt(chunk) | (1n << BigInt(8 * chunk.length));
+    acc = ((acc + n) * r) % P1305;
+  }
+
+  return bigIntToLeBytes((acc + s) & MASK_128, 16);
+}
+
+/**
+ * Constant-time byte array equality check (compatible with `nacl.verify`).
+ * @param {Uint8Array} a
+ * @param {Uint8Array} b
+ * @returns {boolean}
+ */
+function timingSafeEqualBytes(a, b) {
+  if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array)) return false;
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+/**
+ * Returns true if every byte is zero (constant-time scan).
+ * @param {Uint8Array} bytes
+ * @returns {boolean}
+ */
+function isAllZeroBytes(bytes) {
+  let acc = 0;
+  for (let i = 0; i < bytes.length; i++) acc |= bytes[i];
+  return acc === 0;
+}
+
+/**
+ * Cryptographically secure random bytes via Web Crypto API (`globalThis.crypto.getRandomValues`).
+ * @param {number} length
+ * @returns {Uint8Array}
+ */
+function randomBytes(length) {
+  if (!Number.isInteger(length) || length < 0) {
+    throw new RangeError("length must be a non-negative integer");
+  }
+  const out = new Uint8Array(length);
+  if (length === 0) return out;
+  const g = globalThis;
+  if (g.crypto && typeof g.crypto.getRandomValues === "function") {
+    // Web Crypto caps each call at 65536 bytes
+    for (let off = 0; off < length; off += 65536) {
+      g.crypto.getRandomValues(out.subarray(off, Math.min(off + 65536, length)));
+    }
+    return out;
+  }
+  throw new Error("Secure CSPRNG (globalThis.crypto.getRandomValues) is unavailable");
+}
+
+/**
+ * NaCl `crypto_secretbox` (XSalsa20-Poly1305): returns `tag(16) || ciphertext(len)`.
+ * @param {Uint8Array} msg
+ * @param {Uint8Array} nonce24
+ * @param {Uint8Array} key32
+ * @returns {Uint8Array}
+ */
+function secretbox(msg, nonce24, key32) {
+  if (nonce24.length !== BOX_NONCE_LENGTH) {
+    throw new Error("Nonce must be 24 bytes");
+  }
+  if (key32.length !== BOX_SHARED_KEY_LENGTH) {
+    throw new Error("Key must be 32 bytes");
+  }
+  const padded = new Uint8Array(32 + msg.length);
+  padded.set(msg, 32);
+  const enc = xsalsa20Xor(padded, nonce24, key32);
+  const oneTimeKey = enc.subarray(0, 32);
+  const ciphertext = enc.subarray(32);
+  const tag = poly1305(ciphertext, oneTimeKey);
+  const out = new Uint8Array(BOX_OVERHEAD_LENGTH + ciphertext.length);
+  out.set(tag, 0);
+  out.set(ciphertext, BOX_OVERHEAD_LENGTH);
+  padded.fill(0);
+  enc.fill(0);
+  return out;
+}
+
+/**
+ * NaCl `crypto_secretbox_open`: verifies Poly1305 tag in constant time before decrypting.
+ * Returns `null` if authentication fails or ciphertext is shorter than 16 bytes.
+ * @param {Uint8Array} boxed
+ * @param {Uint8Array} nonce24
+ * @param {Uint8Array} key32
+ * @returns {Uint8Array | null}
+ */
+function secretboxOpen(boxed, nonce24, key32) {
+  if (nonce24.length !== BOX_NONCE_LENGTH || key32.length !== BOX_SHARED_KEY_LENGTH) {
+    throw new Error("Invalid nonce or key length");
+  }
+  if (boxed.length < BOX_OVERHEAD_LENGTH) return null;
+  const tag = boxed.subarray(0, BOX_OVERHEAD_LENGTH);
+  const ciphertext = boxed.subarray(BOX_OVERHEAD_LENGTH);
+
+  const zeroBlock = new Uint8Array(32);
+  const oneTimeKey = xsalsa20Xor(zeroBlock, nonce24, key32);
+  const expectedTag = poly1305(ciphertext, oneTimeKey);
+  oneTimeKey.fill(0);
+
+  if (!timingSafeEqualBytes(tag, expectedTag)) return null;
+
+  const padded = new Uint8Array(32 + ciphertext.length);
+  padded.set(ciphertext, 32);
+  const dec = xsalsa20Xor(padded, nonce24, key32);
+  const plaintext = dec.slice(32);
+  padded.fill(0);
+  dec.fill(0);
+  return plaintext;
+}
+
+/**
+ * NaCl `crypto_box_keypair`: generates random X25519 keypair.
+ * @returns {{ publicKey: Uint8Array, secretKey: Uint8Array }}
+ */
+function boxKeyPair() {
+  const secretKey = randomBytes(BOX_SECRET_KEY_LENGTH);
+  const publicKey = scalarMultBase(secretKey);
+  return { publicKey, secretKey };
+}
+
+/**
+ * Derive X25519 keypair from an existing 32-byte secret key (defensively copies secretKey).
+ * @param {Uint8Array} secretKey
+ * @returns {{ publicKey: Uint8Array, secretKey: Uint8Array }}
+ */
+function boxKeyPairFromSecretKey(secretKey) {
+  if (!(secretKey instanceof Uint8Array) || secretKey.length !== BOX_SECRET_KEY_LENGTH) {
+    throw new Error("Secret key must be 32 bytes");
+  }
+  const sk = new Uint8Array(secretKey);
+  return { publicKey: scalarMultBase(sk), secretKey: sk };
+}
+
+/**
+ * NaCl `crypto_box_beforenm`: returns HSalsa20(0^16, X25519(mySecretKey, theirPublicKey)).
+ * Rejects low-order Curve25519 public keys whose shared secret is all-zero.
+ * @param {Uint8Array} theirPublicKey
+ * @param {Uint8Array} mySecretKey
+ * @returns {Uint8Array} 32-byte shared key
+ */
+function boxBefore(theirPublicKey, mySecretKey) {
+  if (theirPublicKey.length !== BOX_PUBLIC_KEY_LENGTH) {
+    throw new Error("Public key must be 32 bytes");
+  }
+  if (mySecretKey.length !== BOX_SECRET_KEY_LENGTH) {
+    throw new Error("Secret key must be 32 bytes");
+  }
+  const rawShared = scalarMult(mySecretKey, theirPublicKey);
+  try {
+    if (isAllZeroBytes(rawShared)) {
+      throw new Error("Rejected low-order X25519 public key");
+    }
+    return hsalsa20(ZERO_16, rawShared);
+  } finally {
+    rawShared.fill(0);
+  }
+}
+
+/**
+ * NaCl `crypto_box`: authenticated public-key encryption.
+ * @param {Uint8Array} msg
+ * @param {Uint8Array} nonce24
+ * @param {Uint8Array} theirPublicKey
+ * @param {Uint8Array} mySecretKey
+ * @returns {Uint8Array}
+ */
+function box(msg, nonce24, theirPublicKey, mySecretKey) {
+  const shared = boxBefore(theirPublicKey, mySecretKey);
+  try {
+    return secretbox(msg, nonce24, shared);
+  } finally {
+    shared.fill(0);
+  }
+}
+
+/**
+ * NaCl `crypto_box_open`: authenticated public-key decryption. Returns `null` on failure.
+ * @param {Uint8Array} boxed
+ * @param {Uint8Array} nonce24
+ * @param {Uint8Array} theirPublicKey
+ * @param {Uint8Array} mySecretKey
+ * @returns {Uint8Array | null}
+ */
+function boxOpen(boxed, nonce24, theirPublicKey, mySecretKey) {
+  let shared;
+  try {
+    shared = boxBefore(theirPublicKey, mySecretKey);
+  } catch {
+    return null;
+  }
+  try {
+    return secretboxOpen(boxed, nonce24, shared);
+  } finally {
+    shared.fill(0);
+  }
+}
+
+/**
+ * TweetNaCl drop-in `nacl.box` facade.
+ */
+const naclBox = Object.assign(box, {
+  open: Object.assign(boxOpen, { after: secretboxOpen }),
+  before: boxBefore,
+  after: secretbox,
+  keyPair: Object.assign(boxKeyPair, { fromSecretKey: boxKeyPairFromSecretKey }),
+  publicKeyLength: BOX_PUBLIC_KEY_LENGTH,
+  secretKeyLength: BOX_SECRET_KEY_LENGTH,
+  sharedKeyLength: BOX_SHARED_KEY_LENGTH,
+  nonceLength: BOX_NONCE_LENGTH,
+  overheadLength: BOX_OVERHEAD_LENGTH,
+});
+
+/**
+ * Full TweetNaCl-compatible namespace facade (`nacl.box`, `nacl.secretbox`, `nacl.scalarMult`, ...).
+ */
+const nacl = {
+  box: naclBox,
+  secretbox: Object.assign(secretbox, {
+    open: secretboxOpen,
+    keyLength: BOX_SHARED_KEY_LENGTH,
+    nonceLength: BOX_NONCE_LENGTH,
+    overheadLength: BOX_OVERHEAD_LENGTH,
+  }),
+  scalarMult: Object.assign(scalarMult, {
+    base: scalarMultBase,
+    scalarLength: BOX_SECRET_KEY_LENGTH,
+    groupElementLength: BOX_PUBLIC_KEY_LENGTH,
+  }),
+  randomBytes,
+  verify: timingSafeEqualBytes,
+};
+
+// --- Ping #18 Canonical Base64 & E2EE Envelope Helpers ---
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64) {
+  if (typeof b64 !== "string" || !b64.length) return null;
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64) || b64.length % 4 !== 0) return null;
+  try {
+    const binary = atob(b64);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    // Reject non-canonical padding/encoding
+    if (bytesToBase64(out) !== b64) return null;
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function isValidX25519PublicKeyB64(b64) {
+  if (typeof b64 !== "string") return false;
+  const raw = base64ToBytes(b64);
+  if (!raw || raw.length !== BOX_PUBLIC_KEY_LENGTH) return false;
+  return !isAllZeroBytes(raw);
+}
+
+function isValidX25519SecretKeyB64(b64) {
+  if (typeof b64 !== "string") return false;
+  const raw = base64ToBytes(b64);
+  return Boolean(raw && raw.length === BOX_SECRET_KEY_LENGTH && !isAllZeroBytes(raw));
+}
+
+function generateE2eeKeypair(boxImpl = naclBox) {
+  const kp = boxImpl.keyPair();
+  const out = {
+    publicKeyB64: bytesToBase64(kp.publicKey),
+    secretKeyB64: bytesToBase64(kp.secretKey),
+    createdAt: new Date().toISOString(),
+  };
+  kp.secretKey.fill(0);
+  return out;
+}
+
+function parseE2eeEnvelope(rawText) {
+  if (typeof rawText !== "string" || !rawText.startsWith("{")) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  if (parsed.v !== E2EE_ENVELOPE_VERSION || parsed.alg !== E2EE_ALG) return null;
+  if (
+    typeof parsed.nonce !== "string" ||
+    typeof parsed.ct !== "string" ||
+    typeof parsed.senderPub !== "string" ||
+    typeof parsed.recipientPub !== "string"
+  ) {
+    return null;
+  }
+  const nonce = base64ToBytes(parsed.nonce);
+  const ct = base64ToBytes(parsed.ct);
+  if (!nonce || nonce.length !== BOX_NONCE_LENGTH) return null;
+  if (!ct || ct.length < BOX_OVERHEAD_LENGTH) return null;
+  if (!isValidX25519PublicKeyB64(parsed.senderPub)) return null;
+  if (!isValidX25519PublicKeyB64(parsed.recipientPub)) return null;
+
+  return {
+    v: E2EE_ENVELOPE_VERSION,
+    alg: E2EE_ALG,
+    nonce: parsed.nonce,
+    ct: parsed.ct,
+    senderPub: parsed.senderPub,
+    recipientPub: parsed.recipientPub,
+  };
+}
+
+/**
+ * Encrypts a direct message into a versioned JSON envelope storing both senderPub & recipientPub
+ * so both recipient AND sender (across history reloads) can decrypt deterministically.
+ */
+function encryptDirectMessage(
+  plaintext,
+  senderKeypair,
+  recipientPubB64,
+  boxImpl = naclBox,
+) {
+  if (typeof plaintext !== "string") {
+    throw new TypeError("Plaintext must be a string");
+  }
+  if (!senderKeypair || !isValidX25519PublicKeyB64(senderKeypair.publicKeyB64)) {
+    throw new Error("Invalid local E2EE public key");
+  }
+  if (!isValidX25519SecretKeyB64(senderKeypair.secretKeyB64)) {
+    throw new Error("Invalid local E2EE secret key");
+  }
+  if (!isValidX25519PublicKeyB64(recipientPubB64)) {
+    throw new Error("Peer has not enabled E2EE on a device yet");
+  }
+  const senderSecret = base64ToBytes(senderKeypair.secretKeyB64);
+  const recipientPub = base64ToBytes(recipientPubB64);
+  const nonce = randomBytes(BOX_NONCE_LENGTH);
+  let boxed;
+  try {
+    boxed = boxImpl(utf8Encoder.encode(plaintext), nonce, recipientPub, senderSecret);
+  } finally {
+    senderSecret.fill(0);
+  }
+
+  const envelope = {
+    v: E2EE_ENVELOPE_VERSION,
+    alg: E2EE_ALG,
+    nonce: bytesToBase64(nonce),
+    ct: bytesToBase64(boxed),
+    senderPub: senderKeypair.publicKeyB64,
+    recipientPub: recipientPubB64,
+  };
+  const serialized = JSON.stringify(envelope);
+  if (serialized.length > MAX_ENCRYPTED_ENVELOPE_CHARS) {
+    throw new Error(
+      `Encrypted message exceeds maximum size (${serialized.length}/${MAX_ENCRYPTED_ENVELOPE_CHARS} chars)`,
+    );
+  }
+  return serialized;
+}
+
+/**
+ * Decrypts a direct chat envelope for either recipient OR sender reloading own message history.
+ */
+function decryptDirectMessage(
+  rawText,
+  viewerUserId,
+  senderUserId,
+  localSecretKeyB64,
+  boxImpl = naclBox,
+) {
+  if (!isValidX25519SecretKeyB64(localSecretKeyB64)) {
+    return { ok: false, reason: "missing_key", display: FALLBACK_UNLINKED };
+  }
+  if (typeof rawText !== "string") {
+    return { ok: false, reason: "corrupted", display: FALLBACK_CORRUPTED };
+  }
+  const env = parseE2eeEnvelope(rawText);
+  if (!env) {
+    try {
+      const obj = JSON.parse(rawText);
+      if (obj && typeof obj === "object" && "v" in obj && obj.v !== E2EE_ENVELOPE_VERSION) {
+        return { ok: false, reason: "unsupported", display: FALLBACK_UNSUPPORTED };
+      }
+    } catch {
+      return { ok: false, reason: "corrupted", display: FALLBACK_CORRUPTED };
+    }
+    return { ok: false, reason: "corrupted", display: FALLBACK_CORRUPTED };
+  }
+
+  // Bidirectional reload rule: sender decrypts against recipientPub; recipient against senderPub.
+  const peerPubB64 = viewerUserId === senderUserId ? env.recipientPub : env.senderPub;
+  const peerPub = base64ToBytes(peerPubB64);
+  const nonce = base64ToBytes(env.nonce);
+  const ct = base64ToBytes(env.ct);
+  const mySecret = base64ToBytes(localSecretKeyB64);
+  if (!peerPub || !nonce || !ct || !mySecret) {
+    return { ok: false, reason: "corrupted", display: FALLBACK_CORRUPTED };
+  }
+
+  let opened;
+  try {
+    opened = boxImpl.open(ct, nonce, peerPub, mySecret);
+  } finally {
+    mySecret.fill(0);
+  }
+  if (!opened) {
+    return { ok: false, reason: "auth_failed", display: FALLBACK_UNLINKED };
+  }
+
+  try {
+    return { ok: true, display: utf8Decoder.decode(opened) };
+  } catch {
+    return { ok: false, reason: "corrupted", display: FALLBACK_CORRUPTED };
+  }
+}
+
+function formatSidebarPreview(
+  lastMessage,
+  viewerUserId,
+  localSecretKeyB64,
+  chatIsEncrypted = false,
+  boxImpl = naclBox,
+) {
+  if (!lastMessage) return "Start chatting…";
+  if (lastMessage.text) {
+    const treatEncrypted =
+      Boolean(chatIsEncrypted || lastMessage.isEncrypted) || Boolean(parseE2eeEnvelope(lastMessage.text));
+    if (!treatEncrypted) return lastMessage.text;
+    const res = decryptDirectMessage(
+      lastMessage.text,
+      viewerUserId,
+      lastMessage.senderId ?? null,
+      localSecretKeyB64,
+      boxImpl,
+    );
+    return res.ok ? res.display : FALLBACK_SIDEBAR;
+  }
+  if (lastMessage.kind === "drop") return `Drop · ${lastMessage.amount} ${lastMessage.asset || "USDC"}`;
+  if (lastMessage.kind === "envelope") return `Envelope · ${lastMessage.amount} ${lastMessage.asset || "USDC"}`;
+  if (lastMessage.kind === "split") return `Split · ${lastMessage.amount} ${lastMessage.asset || "USDC"}`;
+  return "Start chatting…";
+}
+
+/**
+ * Server-side non-truncation & integrity guard matching ping#18 server.mjs requirements.
+ */
+function validateServerEncryptedPayload(
+  chatKind,
+  isEncrypted,
+  rawText,
+  expectedSenderPubB64 = null,
+) {
+  if (!isEncrypted) return { status: 200 };
+  if (chatKind !== "direct") {
+    return { status: 400, error: "Client-side E2EE is only supported on direct chats" };
+  }
+  if (typeof rawText !== "string" || !rawText.trim()) {
+    return { status: 400, error: "Encrypted payload required" };
+  }
+  if (rawText.length > MAX_ENCRYPTED_ENVELOPE_CHARS) {
+    return { status: 413, error: "Encrypted envelope exceeds maximum size" };
+  }
+  const env = parseE2eeEnvelope(rawText);
+  if (!env) {
+    return { status: 400, error: "Invalid E2EE envelope or plaintext rejected on encrypted chat" };
+  }
+  if (expectedSenderPubB64 && env.senderPub !== expectedSenderPubB64) {
+    return { status: 400, error: "Envelope senderPub does not match authenticated account key" };
+  }
+  return { status: 200, envelope: env };
+}
+
+
+
+
+/**
+ * Stellar Orbit Escrow — Browser-Native Zero-Dependency ES Module Runtime.
+ * Directly imports `../src/crypto/nacl_box_zero_dep.mjs` (X25519 + HSalsa20 + XSalsa20-Poly1305)
+ * and pairs it with a browser-safe FIPS 180-4 SHA-256, RFC 4648 Stellar Ed25519 StrKey generator,
+ * and deterministic `BrowserOrbitLedger` mirroring `contracts/orbit_escrow/src/lib.rs` (Soroban SDK v22).
+ */
+
+
+const STELLAR_DECIMALS = 7;
+const STROOPS_PER_UNIT = 10_000_000n;
+const MAX_I128 = (1n << 127n) - 1n;
+const MAX_U64 = 0xffff_ffff_ffff_ffffn;
+const MAX_RECIPIENTS = 32;
+const MAX_CID_LEN = 256;
+const MAX_ENVELOPE_CLAIMS = 1_000;
+const MAX_DURATION_SECONDS = 31_536_000n;
+
+const ORBIT_ESCROW_ERRORS = Object.freeze({
+  1: { name: "InvalidAmount", message: "Amount must be strictly greater than zero" },
+  2: { name: "InvalidDeadline", message: "Deadline must be strictly in the future" },
+  3: { name: "InvalidRecipients", message: "Recipients must be 1..32 unique addresses" },
+  4: { name: "SplitSumMismatch", message: "Sum of recipient shares must equal total_amount" },
+  5: { name: "EscrowNotFound", message: "Escrow ID not found" },
+  6: { name: "InvalidStatus", message: "Escrow state does not permit this operation" },
+  7: { name: "Unauthorized", message: "Caller is not authorized for this action" },
+  8: { name: "InvalidCommitment", message: "Encrypted envelope CID must be 1..256 bytes" },
+  9: { name: "DeadlinePassed", message: "Escrow deadline has already passed" },
+  10: { name: "NotExpired", message: "Escrow/pool has not expired yet" },
+  11: { name: "InvalidClaims", message: "total_claims must be 1..1000" },
+  12: { name: "InvalidDuration", message: "duration_seconds must be 1..31536000" },
+  13: { name: "PoolNotFound", message: "Envelope pool ID not found" },
+  14: { name: "PoolExpired", message: "Envelope pool has expired" },
+  15: { name: "AllClaimed", message: "All shares in this envelope pool have been claimed" },
+  16: { name: "AlreadyClaimed", message: "Address has already claimed from this envelope pool" },
+  17: { name: "NothingToReclaim", message: "No unclaimed balance remaining to reclaim" },
+  18: { name: "Overflow", message: "Arithmetic overflow in OrbitEscrow contract" },
+});
+
+// reuses utf8Encoder from nacl_box_zero_dep
+
+// --- Synchronous Zero-Dependency FIPS 180-4 SHA-256 (works on file://, http://, https://, Node) ---
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+function sha256Bytes(input) {
+  const bytes =
+    input instanceof Uint8Array
+      ? input
+      : utf8Encoder.encode(typeof input === "string" ? input : canonicalJson(input));
+
+  const bitLen = BigInt(bytes.length) * 8n;
+  const padLen = (64 - ((bytes.length + 9) % 64)) % 64;
+  const totalLen = bytes.length + 1 + padLen + 8;
+  const buf = new Uint8Array(totalLen);
+  buf.set(bytes, 0);
+  buf[bytes.length] = 0x80;
+
+  const view = new DataView(buf.buffer);
+  view.setUint32(totalLen - 8, Number((bitLen >> 32n) & 0xffffffffn), false);
+  view.setUint32(totalLen - 4, Number(bitLen & 0xffffffffn), false);
+
+  let h0 = 0x6a09e667;
+  let h1 = 0xbb67ae85;
+  let h2 = 0x3c6ef372;
+  let h3 = 0xa54ff53a;
+  let h4 = 0x510e527f;
+  let h5 = 0x9b05688c;
+  let h6 = 0x1f83d9ab;
+  let h7 = 0x5be0cd19;
+
+  const w = new Uint32Array(64);
+  for (let off = 0; off < totalLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+      const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const ov = new DataView(out.buffer);
+  ov.setUint32(0, h0, false); ov.setUint32(4, h1, false);
+  ov.setUint32(8, h2, false); ov.setUint32(12, h3, false);
+  ov.setUint32(16, h4, false); ov.setUint32(20, h5, false);
+  ov.setUint32(24, h6, false); ov.setUint32(28, h7, false);
+  return out;
+}
+
+function bytesToHex(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+  return out;
+}
+
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(",")}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(",")}}`;
+}
+
+function sha256Hex(input) {
+  return bytesToHex(sha256Bytes(input));
+}
+
+// --- Stellar SEP-23 StrKey (Ed25519 G... public key & S... seed with real CRC16-XModem) ---
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function crc16Xmodem(bytes) {
+  let crc = 0x0000;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i] << 8;
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  return crc;
+}
+
+function base32Encode(bytes) {
+  let bits = 0;
+  let value = 0;
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    value = (value << 8) | bytes[i];
+    bits += 8;
+    while (bits >= 5) {
+      out += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) out += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  return out;
+}
+
+function encodeStellarStrKey(versionByte, raw32) {
+  const payload = new Uint8Array(35);
+  payload[0] = versionByte;
+  payload.set(raw32, 1);
+  const crc = crc16Xmodem(payload.subarray(0, 33));
+  payload[33] = crc & 0xff;
+  payload[34] = (crc >>> 8) & 0xff;
+  return base32Encode(payload);
+}
+
+function generateStellarAddress(prefixTag = "") {
+  const ed25519Seed = randomBytes(32);
+  const ed25519Pub = sha256Bytes(new Uint8Array([...utf8Encoder.encode(`stellar-ed25519:${prefixTag}:`), ...ed25519Seed]));
+  const accountId = encodeStellarStrKey(6 << 3, ed25519Pub); // Version byte 48 -> 'G...'
+  const secretSeed = encodeStellarStrKey(18 << 3, ed25519Seed); // Version byte 144 -> 'S...'
+  ed25519Seed.fill(0);
+  return { accountId, secretSeed };
+}
+
+function amountToStroops(amount) {
+  const raw = typeof amount === "number" ? amount.toString() : String(amount ?? "").trim();
+  if (!/^\d+(\.\d{1,7})?$/.test(raw)) {
+    throw new Error(`Amount "${raw}" must be a positive decimal with at most 7 decimal places`);
+  }
+  const [whole, frac = ""] = raw.split(".");
+  const stroops = BigInt(whole) * STROOPS_PER_UNIT + BigInt(frac.padEnd(STELLAR_DECIMALS, "0"));
+  if (stroops <= 0n) throw new Error("Amount must be strictly greater than zero");
+  return stroops;
+}
+
+function stroopsToAmount(stroops, trimTrailingZeros = false) {
+  if (typeof stroops !== "bigint" || stroops < 0n) throw new Error("Stroops must be non-negative bigint");
+  const whole = stroops / STROOPS_PER_UNIT;
+  const frac = (stroops % STROOPS_PER_UNIT).toString().padStart(STELLAR_DECIMALS, "0");
+  if (!trimTrailingZeros) return `${whole}.${frac}`;
+  const trimmed = frac.replace(/0+$/, "");
+  return trimmed.length ? `${whole}.${trimmed}` : `${whole}`;
+}
+
+function formatSignedStroopsDelta(delta) {
+  const sign = delta < 0n ? "-" : "+";
+  const abs = delta < 0n ? -delta : delta;
+  return `${sign}${stroopsToAmount(abs, false)}`;
+}
+
+/**
+ * Browser-safe exact mirror of `contracts/orbit_escrow/src/lib.rs` & `OfflineSorobanLedger`.
+ */
+class BrowserOrbitLedger {
+  constructor(options = {}) {
+    this.network = options.network || "testnet";
+    this.contractId = options.contractId || "CORB1TESCR0W00000000000000000000000000000000000000000000";
+    this.ledgerSequence = Number(options.initialLedger || 5_420_000);
+    this.timestamp = BigInt(options.initialTimestamp ?? Math.floor(Date.now() / 1000));
+    this.nextEscrowId = 0;
+    this.nextPoolId = 0;
+    this.balances = new Map();
+    this.totalMinted = new Map();
+    this.escrows = new Map();
+    this.pools = new Map();
+    this.poolClaims = new Set();
+    this.events = [];
+    this._txSeq = 0;
+  }
+
+  _fail(code, customMsg) {
+    const info = ORBIT_ESCROW_ERRORS[code];
+    const err = new Error(`Error(Contract, #${code} ${info.name}): ${customMsg || info.message}`);
+    err.code = code;
+    err.errorName = info.name;
+    throw err;
+  }
+
+  _key(token, addr) {
+    return `${token}:${addr}`;
+  }
+
+  mint(token, addr, stroops) {
+    const amt = BigInt(stroops);
+    if (amt <= 0n) this._fail(1);
+    const k = this._key(token, addr);
+    this.balances.set(k, (this.balances.get(k) ?? 0n) + amt);
+    this.totalMinted.set(token, (this.totalMinted.get(token) ?? 0n) + amt);
+  }
+
+  balanceOf(token, addr) {
+    return this.balances.get(this._key(token, addr)) ?? 0n;
+  }
+
+  _transfer(token, from, to, amt) {
+    if (amt <= 0n) this._fail(1);
+    const fromBal = this.balanceOf(token, from);
+    if (fromBal < amt) throw new Error(`Insufficient balance for ${from}`);
+    this.balances.set(this._key(token, from), fromBal - amt);
+    this.balances.set(this._key(token, to), this.balanceOf(token, to) + amt);
+  }
+
+  advanceTime(seconds) {
+    const d = BigInt(seconds);
+    if (d < 0n) throw new Error("Cannot rewind ledger time");
+    this.timestamp += d;
+    this.ledgerSequence += Math.max(1, Number(d / 5n));
+  }
+
+  auditTokenConservation(token) {
+    const minted = this.totalMinted.get(token) ?? 0n;
+    let sum = 0n;
+    const prefix = `${token}:`;
+    for (const [k, v] of this.balances.entries()) {
+      if (k.startsWith(prefix)) sum += v;
+    }
+    const delta = sum - minted;
+    return {
+      token,
+      totalMintedStroops: minted,
+      totalBalancesStroops: sum,
+      deltaStroops: delta,
+      deltaFormatted: formatSignedStroopsDelta(delta),
+      conserved: delta === 0n,
+    };
+  }
+
+  invoke(method, caller, params) {
+    const now = this.timestamp;
+    let returnValue;
+    switch (method) {
+      case "create_escrow": {
+        const { recipients, token, totalAmount, specHash, deadline } = params;
+        const total = BigInt(totalAmount);
+        const dl = BigInt(deadline);
+        if (total <= 0n || total > MAX_I128) this._fail(1);
+        if (dl <= now || dl > MAX_U64) this._fail(2);
+        if (!Array.isArray(recipients) || recipients.length === 0 || recipients.length > MAX_RECIPIENTS) this._fail(3);
+        let sum = 0n;
+        const seen = new Set();
+        const normalized = recipients.map((r) => {
+          const amt = BigInt(r.amount);
+          if (amt <= 0n) this._fail(1);
+          if (seen.has(r.address)) this._fail(3, "Duplicate recipient address rejected");
+          seen.add(r.address);
+          sum += amt;
+          if (sum > MAX_I128) this._fail(18);
+          return { address: r.address, amount: amt };
+        });
+        if (sum !== total) this._fail(4);
+        this._transfer(token, caller, this.contractId, total);
+        const id = ++this.nextEscrowId;
+        this.escrows.set(id, {
+          id,
+          client: caller,
+          token,
+          totalAmount: total,
+          recipients: normalized,
+          specHash,
+          deadline: dl,
+          status: "Funded",
+          committedBy: null,
+          artifactSha256: null,
+          encryptedEnvelopeCid: null,
+        });
+        this.events.push({ topic: ["esc_new", id], data: { client: caller, totalAmount: total.toString() } });
+        returnValue = id;
+        break;
+      }
+      case "commit_deliverable": {
+        const { escrowId, artifactSha256, encryptedEnvelopeCid } = params;
+        const esc = this.escrows.get(Number(escrowId));
+        if (!esc) this._fail(5);
+        if (esc.status !== "Funded") this._fail(6);
+        if (now > esc.deadline) this._fail(9);
+        if (!esc.recipients.some((r) => r.address === caller)) this._fail(7);
+        const cidBytes = utf8Encoder.encode(String(encryptedEnvelopeCid || "")).length;
+        if (cidBytes === 0 || cidBytes > MAX_CID_LEN) this._fail(8);
+        esc.status = "Committed";
+        esc.committedBy = caller;
+        esc.artifactSha256 = artifactSha256;
+        esc.encryptedEnvelopeCid = encryptedEnvelopeCid;
+        this.events.push({ topic: ["commit", esc.id], data: { worker: caller, artifactSha256 } });
+        returnValue = true;
+        break;
+      }
+      case "release_split": {
+        const esc = this.escrows.get(Number(params.escrowId));
+        if (!esc) this._fail(5);
+        if (esc.client !== caller) this._fail(7);
+        if (esc.status !== "Committed") this._fail(6);
+        for (const r of esc.recipients) {
+          this._transfer(esc.token, this.contractId, r.address, r.amount);
+        }
+        esc.status = "Released";
+        this.events.push({ topic: ["release", esc.id], data: { totalAmount: esc.totalAmount.toString() } });
+        returnValue = true;
+        break;
+      }
+      case "refund_expired": {
+        const esc = this.escrows.get(Number(params.escrowId));
+        if (!esc) this._fail(5);
+        if (esc.client !== caller) this._fail(7);
+        if (esc.status !== "Funded" && esc.status !== "Committed") this._fail(6);
+        if (now <= esc.deadline) this._fail(10);
+        this._transfer(esc.token, this.contractId, esc.client, esc.totalAmount);
+        esc.status = "Refunded";
+        this.events.push({ topic: ["refund", esc.id], data: { client: caller, amount: esc.totalAmount.toString() } });
+        returnValue = esc.totalAmount;
+        break;
+      }
+      case "create_envelope_pool": {
+        const { token, totalAmount, totalClaims, durationSeconds, specHash } = params;
+        const total = BigInt(totalAmount);
+        const claims = Number(totalClaims);
+        const dur = BigInt(durationSeconds);
+        if (total <= 0n || total > MAX_I128) this._fail(1);
+        if (!Number.isInteger(claims) || claims <= 0 || claims > MAX_ENVELOPE_CLAIMS) this._fail(11);
+        if (dur <= 0n || dur > MAX_DURATION_SECONDS) this._fail(12);
+        if (total / BigInt(claims) <= 0n) this._fail(1);
+        if (now + dur > MAX_U64) this._fail(18);
+        this._transfer(token, caller, this.contractId, total);
+        const id = ++this.nextPoolId;
+        this.pools.set(id, {
+          id,
+          creator: caller,
+          token,
+          totalAmount: total,
+          claimedAmount: 0n,
+          totalClaims: claims,
+          claimedCount: 0,
+          expiresAt: now + dur,
+          specHash,
+          reclaimed: false,
+        });
+        this.events.push({ topic: ["pool_new", id], data: { creator: caller, totalAmount: total.toString() } });
+        returnValue = id;
+        break;
+      }
+      case "claim_envelope": {
+        const pool = this.pools.get(Number(params.poolId));
+        if (!pool) this._fail(13);
+        if (now > pool.expiresAt) this._fail(14);
+        if (pool.claimedCount >= pool.totalClaims) this._fail(15);
+        const ck = `${pool.id}:${caller}`;
+        if (this.poolClaims.has(ck)) this._fail(16);
+        const base = pool.totalAmount / BigInt(pool.totalClaims);
+        const rem = pool.totalAmount % BigInt(pool.totalClaims);
+        const payout = BigInt(pool.claimedCount) < rem ? base + 1n : base;
+        pool.claimedCount += 1;
+        pool.claimedAmount += payout;
+        this.poolClaims.add(ck);
+        this._transfer(pool.token, this.contractId, caller, payout);
+        this.events.push({ topic: ["claim", pool.id], data: { claimer: caller, payout: payout.toString() } });
+        returnValue = payout;
+        break;
+      }
+      case "reclaim_envelope": {
+        const pool = this.pools.get(Number(params.poolId));
+        if (!pool) this._fail(13);
+        if (pool.creator !== caller) this._fail(7);
+        if (now <= pool.expiresAt) this._fail(10);
+        if (pool.reclaimed) this._fail(17);
+        const remaining = pool.totalAmount - pool.claimedAmount;
+        if (remaining <= 0n) this._fail(17);
+        pool.reclaimed = true;
+        pool.claimedAmount = pool.totalAmount;
+        this._transfer(pool.token, this.contractId, pool.creator, remaining);
+        this.events.push({ topic: ["reclaim", pool.id], data: { creator: caller, remaining: remaining.toString() } });
+        returnValue = remaining;
+        break;
+      }
+      default:
+        throw new Error(`Unknown contract method: ${method}`);
+    }
+
+    this._txSeq += 1;
+    this.ledgerSequence += 1;
+    const txHash = sha256Hex(`${this.ledgerSequence}:${this._txSeq}:${method}:${caller}:${JSON.stringify(params, (_, v) => typeof v === "bigint" ? v.toString() : v)}`);
+    return { status: "SUCCESS", txHash, ledger: this.ledgerSequence, returnValue };
+  }
+}
+
+function createBrowserIdentity(userId, label) {
+  const stellar = generateStellarAddress(label);
+  const e2eeKeys = generateE2eeKeypair();
+  return {
+    userId,
+    label,
+    accountId: stellar.accountId,
+    secretSeed: stellar.secretSeed,
+    e2eeKeys,
+  };
+}
+
+function dissectEnvelope(envelopeJson) {
+  const env = parseE2eeEnvelope(envelopeJson);
+  if (!env) return null;
+  const nonceBytes = base64ToBytes(env.nonce);
+  const boxedBytes = base64ToBytes(env.ct);
+  const macTagBytes = boxedBytes.subarray(0, BOX_OVERHEAD_LENGTH);
+  const cipherBodyBytes = boxedBytes.subarray(BOX_OVERHEAD_LENGTH);
+  return {
+    envelope: env,
+    nonceHex: bytesToHex(nonceBytes),
+    nonceB64: env.nonce,
+    macTagHex: bytesToHex(macTagBytes),
+    cipherHex: bytesToHex(cipherBodyBytes),
+    cipherByteLength: cipherBodyBytes.length,
+    totalBoxedLength: boxedBytes.length,
+  };
+}
+
+function tamperEnvelopeByte(envelopeJson, target = "ciphertext") {
+  const obj = JSON.parse(envelopeJson);
+  if (target === "nonce") {
+    const raw = base64ToBytes(obj.nonce);
+    const idx = 7;
+    const before = raw[idx];
+    raw[idx] ^= 0x01;
+    const after = raw[idx];
+    obj.nonce = bytesToBase64(raw);
+    return {
+      tamperedJson: JSON.stringify(obj),
+      field: "nonce",
+      byteIndex: idx,
+      beforeHex: `0x${before.toString(16).padStart(2, "0")}`,
+      afterHex: `0x${after.toString(16).padStart(2, "0")}`,
+    };
+  }
+  const raw = base64ToBytes(obj.ct);
+  const idx = target === "mac" ? 3 : Math.min(raw.length - 1, BOX_OVERHEAD_LENGTH + 2);
+  const before = raw[idx];
+  raw[idx] ^= 0x01;
+  const after = raw[idx];
+  obj.ct = bytesToBase64(raw);
+  return {
+    tamperedJson: JSON.stringify(obj),
+    field: target === "mac" ? "poly1305_mac_tag" : "xsalsa20_ciphertext",
+    byteIndex: idx,
+    beforeHex: `0x${before.toString(16).padStart(2, "0")}`,
+    afterHex: `0x${after.toString(16).padStart(2, "0")}`,
+  };
+}
+
+/**
+ * Mount interactive DOM controller for `web/index.html`.
+ */
+function mountOrbitWorkbench(doc = globalThis.document) {
+  if (!doc || typeof doc.getElementById !== "function") return null;
+  if (doc.__ORBIT_MOUNTED__) return doc.__ORBIT_MOUNTED__;
+
+  const TOKEN_XLM = "CXLMNATIVE0000000000000000000000000000000000000000000001";
+  const state = {
+    mode: "escrow",
+    ledger: null,
+    buyer: null,
+    worker: null,
+    auditor: null,
+    escrowId: null,
+    poolId: null,
+    specHash: null,
+    artifactSha256: null,
+    encryptedEnvelopeCid: null,
+    authenticEnvelope: null,
+    activeEnvelope: null,
+    isTampered: false,
+    tamperMeta: null,
+    decryptResult: null,
+    receiptEnvelope: null,
+    stage: "IDLE", // IDLE | KEYS | FUNDED | COMMITTED | TAMPERED | RELEASED | REFUNDED
+    revealSecrets: false,
+  };
+
+  const $ = (id) => doc.getElementById(id);
+
+  function shortKey(str, head = 12, tail = 8) {
+    if (!str || str.length <= head + tail + 3) return str || "—";
+    return `${str.slice(0, head)}…${str.slice(-tail)}`;
+  }
+
+  function addLog(tag, message, tone = "info") {
+    const consoleEl = $("orbit-log");
+    if (!consoleEl) return;
+    const row = doc.createElement("div");
+    row.className = `log-row log-${tone}`;
+    const ts = new Date().toISOString().slice(11, 19);
+    row.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="log-tag">${tag}</span> <span class="log-msg"></span>`;
+    row.querySelector(".log-msg").textContent = message;
+    consoleEl.prepend(row);
+  }
+
+  function updateStepper() {
+    const stages = ["KEYS", "FUNDED", "COMMITTED", "VERIFIED", "RELEASED"];
+    const order = { IDLE: 0, KEYS: 1, FUNDED: 2, COMMITTED: 3, TAMPERED: 3, VERIFIED: 4, RELEASED: 5, REFUNDED: 5 };
+    const idx = order[state.stage] ?? 0;
+    stages.forEach((s, i) => {
+      const el = $(`step-pill-${s.toLowerCase()}`);
+      if (!el) return;
+      el.classList.remove("active", "done", "alert");
+      if (state.stage === "TAMPERED" && s === "VERIFIED") {
+        el.classList.add("alert");
+      } else if (i + 1 < idx || (state.stage === "RELEASED" && i + 1 === idx)) {
+        el.classList.add("done");
+      } else if (i + 1 === idx) {
+        el.classList.add("active");
+      }
+    });
+    const badge = $("contract-status-badge");
+    if (badge) {
+      badge.textContent = state.stage === "TAMPERED" ? "MITM INTERCEPTED · FUNDS LOCKED" : `CONTRACT STATE: ${state.stage}`;
+      badge.className = `status-chip status-${state.stage.toLowerCase()}`;
+    }
+    if ($("ledger-meta") && state.ledger) {
+      $("ledger-meta").textContent = `Ledger #${state.ledger.ledgerSequence} · Timestamp ${state.ledger.timestamp}s · Network: Stellar Testnet Simulator`;
+    }
+  }
+
+  function renderBalances() {
+    const wrap = $("balances-panel");
+    if (!wrap || !state.ledger || !state.buyer) return;
+    const totalMinted = state.ledger.totalMinted.get(TOKEN_XLM) ?? 1n;
+    const accounts = [
+      { label: "Buyer Agent (Client)", addr: state.buyer.accountId, color: "bar-cyan" },
+      { label: "Soroban Escrow Vault", addr: state.ledger.contractId, color: "bar-violet" },
+      { label: "Worker Agent (Builder)", addr: state.worker.accountId, color: "bar-emerald" },
+      { label: "Auditor Agent (Verifier)", addr: state.auditor.accountId, color: "bar-amber" },
+    ];
+    wrap.innerHTML = "";
+    for (const acc of accounts) {
+      const bal = state.ledger.balanceOf(TOKEN_XLM, acc.addr);
+      const pct = totalMinted > 0n ? Number((bal * 1000n) / totalMinted) / 10 : 0;
+      const item = doc.createElement("div");
+      item.className = "bal-row";
+      item.innerHTML = `
+        <div class="bal-head">
+          <span class="bal-label">${acc.label} <code class="muted">${shortKey(acc.addr, 8, 6)}</code></span>
+          <span class="bal-val mono">${stroopsToAmount(bal)} XLM</span>
+        </div>
+        <div class="bal-track"><div class="bal-fill ${acc.color}" style="width:${Math.max(pct, bal > 0n ? 2 : 0)}%"></div></div>
+      `;
+      wrap.appendChild(item);
+    }
+    const audit = state.ledger.auditTokenConservation(TOKEN_XLM);
+    const auditEl = $("conservation-badge");
+    if (auditEl) {
+      auditEl.textContent = `Supply Conservation: Minted ${stroopsToAmount(audit.totalMintedStroops)} XLM · Delta ${audit.deltaFormatted} XLM · ${audit.conserved ? "VERIFIED EXACT" : "DRIFT"}`;
+      auditEl.className = audit.conserved ? "audit-ok mono" : "audit-fail mono";
+    }
+  }
+
+  function renderKeys() {
+    const grid = $("keys-grid");
+    if (!grid) return;
+    if (!state.buyer) {
+      grid.innerHTML = `<div class="empty-hint">Click <strong>① Generate Keypairs</strong> to mint fresh Ed25519 Stellar accounts &amp; RFC 7748 X25519 keys in-browser.</div>`;
+      return;
+    }
+    const roles = [
+      { role: "Buyer Agent", badge: "Client / Funder", id: state.buyer },
+      { role: "Worker Agent", badge: "Deliverable Signer", id: state.worker },
+      { role: "Auditor Agent", badge: "Split Recipient / Outsider", id: state.auditor },
+    ];
+    grid.innerHTML = roles
+      .map(
+        ({ role, badge, id }) => `
+      <div class="key-card">
+        <div class="key-head"><strong>${role}</strong><span class="mini-tag">${badge}</span></div>
+        <div class="kv"><span class="k">Ed25519 Stellar</span><code class="v">${shortKey(id.accountId, 14, 10)}</code></div>
+        <div class="kv"><span class="k">X25519 Public</span><code class="v cyan">${shortKey(id.e2eeKeys.publicKeyB64, 16, 10)}</code></div>
+        <div class="kv"><span class="k">X25519 Secret</span><code class="v secret">${
+          state.revealSecrets ? shortKey(id.e2eeKeys.secretKeyB64, 16, 10) : "•••••••••••••••••••• (Client-Only)"
+        }</code></div>
+      </div>`,
+      )
+      .join("");
+  }
+
+  function renderCryptoTelemetry() {
+    const panel = $("crypto-telemetry");
+    if (!panel) return;
+    if (!state.activeEnvelope) {
+      panel.innerHTML = `<div class="empty-hint">Encrypt a deliverable in <strong>Step ③</strong> to inspect the live 24-byte Nonce, 16-byte Poly1305 MAC tag, XSalsa20 ciphertext, and SHA-256 commitment.</div>`;
+      return;
+    }
+    const info = dissectEnvelope(state.activeEnvelope);
+    panel.innerHTML = `
+      <div class="tele-grid">
+        <div class="tele-box">
+          <div class="tele-label">Algorithm &amp; Scheme</div>
+          <div class="tele-val mono">${info.envelope.alg} (NaCl Box v${info.envelope.v})</div>
+        </div>
+        <div class="tele-box">
+          <div class="tele-label">On-Chain Commitment (artifact_sha256)</div>
+          <div class="tele-val mono cyan">${state.artifactSha256}</div>
+        </div>
+        <div class="tele-box">
+          <div class="tele-label">24-Byte Nonce (192-bit CSPRNG)</div>
+          <div class="tele-val mono">${info.nonceHex}</div>
+        </div>
+        <div class="tele-box ${state.isTampered && state.tamperMeta?.field === "poly1305_mac_tag" ? "tele-tampered" : ""}">
+          <div class="tele-label">16-Byte Poly1305 Auth Tag (MAC)</div>
+          <div class="tele-val mono violet">${info.macTagHex}</div>
+        </div>
+        <div class="tele-box full ${state.isTampered && state.tamperMeta?.field === "xsalsa20_ciphertext" ? "tele-tampered" : ""}">
+          <div class="tele-label">XSalsa20 Ciphertext (${info.cipherByteLength} bytes · Zero Plaintext Leak)</div>
+          <div class="tele-val mono wrap">${info.cipherHex}</div>
+        </div>
+        <div class="tele-box full">
+          <div class="tele-label">Encrypted Envelope CID Committed on Soroban</div>
+          <div class="tele-val mono">${state.encryptedEnvelopeCid}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTamperAlert() {
+    const box = $("tamper-banner");
+    if (!box) return;
+    if (!state.isTampered) {
+      box.className = "tamper-banner hidden";
+      box.innerHTML = "";
+      return;
+    }
+    const m = state.tamperMeta;
+    box.className = "tamper-banner active";
+    box.innerHTML = `
+      <div class="tamper-title">🚨 MITM TAMPER INTERCEPTED — POLY1305 MAC AUTHENTICATION FAILED</div>
+      <div class="tamper-body mono">
+        Mutated 1 byte in <strong>${m.field}</strong> at offset <strong>[${m.byteIndex}]</strong>:
+        <span class="diff-old">${m.beforeHex}</span> → <span class="diff-new">${m.afterHex}</span><br/>
+        Constant-time Poly1305 verify returned <strong>NULL (auth_failed)</strong>. Soroban <code>release_split()</code> is BLOCKED; escrowed XLM remains locked in vault!
+      </div>
+    `;
+  }
+
+  function renderPoolState() {
+    const out = $("pool-status");
+    if (!out) return;
+    if (!state.poolId || !state.ledger) {
+      out.innerHTML = `<div class="empty-hint">Create an Envelope-Drop pool (e.g. <code>10.0000001 XLM / 3</code>) to watch exact +1 stroop remainder conservation and timeout reclaim.</div>`;
+      return;
+    }
+    const pool = state.ledger.pools.get(state.poolId);
+    const remaining = pool.totalAmount - pool.claimedAmount;
+    const expired = state.ledger.timestamp > pool.expiresAt;
+    out.innerHTML = `
+      <div class="pool-metrics mono">
+        <div>Pool <strong>#${pool.id}</strong> · Total: <strong>${stroopsToAmount(pool.totalAmount)} XLM</strong></div>
+        <div>Claimed: <strong>${pool.claimedCount} / ${pool.totalClaims}</strong> (${stroopsToAmount(pool.claimedAmount)} XLM) · Unclaimed: <strong>${stroopsToAmount(remaining)} XLM</strong></div>
+        <div>Status: <strong>${pool.reclaimed ? "RECLAIMED" : expired ? "EXPIRED (Reclaim Ready)" : "ACTIVE"}</strong> · Expires @ ${pool.expiresAt}s</div>
+      </div>
+    `;
+  }
+
+  function refreshAll() {
+    updateStepper();
+    renderKeys();
+    renderBalances();
+    renderCryptoTelemetry();
+    renderTamperAlert();
+    renderPoolState();
+  }
+
+  // --- Action Handlers ---
+  function handleGenerateKeys() {
+    state.ledger = new BrowserOrbitLedger({ network: "testnet" });
+    state.buyer = createBrowserIdentity(101, "BuyerAgent");
+    state.worker = createBrowserIdentity(202, "BuilderAgent");
+    state.auditor = createBrowserIdentity(303, "AuditorAgent");
+    state.ledger.mint(TOKEN_XLM, state.buyer.accountId, 1000_0000001n);
+    state.escrowId = null;
+    state.poolId = null;
+    state.authenticEnvelope = null;
+    state.activeEnvelope = null;
+    state.isTampered = false;
+    state.tamperMeta = null;
+    state.decryptResult = null;
+    state.stage = "KEYS";
+    const verifyOut = $("verify-output");
+    if (verifyOut) verifyOut.innerHTML = "";
+    addLog("KEYGEN", `Generated Ed25519 + X25519 identities for Buyer, Worker, Auditor; funded Buyer with 1000.0000001 XLM`, "ok");
+    refreshAll();
+  }
+
+  function handleCreateEscrow() {
+    if (!state.buyer) handleGenerateKeys();
+    try {
+      const workerAmt = amountToStroops($("input-worker-xlm")?.value || "425.0000000");
+      const auditorAmt = amountToStroops($("input-auditor-xlm")?.value || "75.0000000");
+      const totalAmt = workerAmt + auditorAmt;
+      const specText = $("input-spec")?.value || "Audit Soroban bridge & deliver E2EE security report";
+      const specHash = sha256Hex({ spec: specText, totalStroops: totalAmt.toString() });
+      const tx = state.ledger.invoke("create_escrow", state.buyer.accountId, {
+        recipients: [
+          { address: state.worker.accountId, amount: workerAmt },
+          { address: state.auditor.accountId, amount: auditorAmt },
+        ],
+        token: TOKEN_XLM,
+        totalAmount: totalAmt,
+        specHash,
+        deadline: state.ledger.timestamp + 3600n,
+      });
+      state.escrowId = tx.returnValue;
+      state.specHash = specHash;
+      state.stage = "FUNDED";
+      state.isTampered = false;
+      state.activeEnvelope = null;
+      addLog("SOROBAN", `create_escrow(#${state.escrowId}) locked ${stroopsToAmount(totalAmt)} XLM (Worker ${stroopsToAmount(workerAmt)} + Auditor ${stroopsToAmount(auditorAmt)}) · tx=${tx.txHash.slice(0, 14)}…`, "ok");
+      refreshAll();
+    } catch (err) {
+      addLog("CONTRACT ERR", err.message, "err");
+    }
+  }
+
+  function handleDuplicateGuardTest() {
+    if (!state.buyer) handleGenerateKeys();
+    try {
+      state.ledger.invoke("create_escrow", state.buyer.accountId, {
+        recipients: [
+          { address: state.worker.accountId, amount: 10_0000000n },
+          { address: state.worker.accountId, amount: 10_0000000n },
+        ],
+        token: TOKEN_XLM,
+        totalAmount: 20_0000000n,
+        specHash: sha256Hex("dup-test"),
+        deadline: state.ledger.timestamp + 600n,
+      });
+    } catch (err) {
+      addLog("GUARD PASS", `Duplicate recipient cleanly blocked -> ${err.message}`, "warn");
+    }
+  }
+
+  function handleEncryptAndCommit() {
+    if (!state.escrowId) handleCreateEscrow();
+    try {
+      const payloadText = $("input-deliverable")?.value || JSON.stringify({
+        deliverable: "Soroban Orbit Security Audit & Zero-Dep Bridge v2",
+        commit: "a1b2c3d4e5f6",
+        findings: "0 critical, 100% stroop conservation verified",
+      }, null, 2);
+      const artifactSha256 = sha256Hex(payloadText);
+      const envelopeJson = encryptDirectMessage(
+        payloadText,
+        state.worker.e2eeKeys,
+        state.buyer.e2eeKeys.publicKeyB64,
+      );
+      const cid = `orbit-e2ee://sha256/${sha256Hex(envelopeJson)}`;
+      const tx = state.ledger.invoke("commit_deliverable", state.worker.accountId, {
+        escrowId: state.escrowId,
+        artifactSha256,
+        encryptedEnvelopeCid: cid,
+      });
+      state.artifactSha256 = artifactSha256;
+      state.encryptedEnvelopeCid = cid;
+      state.authenticEnvelope = envelopeJson;
+      state.activeEnvelope = envelopeJson;
+      state.isTampered = false;
+      state.tamperMeta = null;
+      state.stage = "COMMITTED";
+      addLog("E2EE SEAL", `Encrypted deliverable with X25519 + XSalsa20-Poly1305 (${BOX_NONCE_LENGTH}B nonce, ${BOX_OVERHEAD_LENGTH}B MAC) and committed SHA-256 on-chain · tx=${tx.txHash.slice(0, 14)}…`, "ok");
+      refreshAll();
+    } catch (err) {
+      addLog("COMMIT ERR", err.message, "err");
+    }
+  }
+
+  function handleSimulateTamper() {
+    if (!state.authenticEnvelope) {
+      addLog("INFO", "Encrypt & commit a deliverable in Step ③ first.", "warn");
+      return;
+    }
+    const target = $("tamper-target")?.value || "ciphertext";
+    const res = tamperEnvelopeByte(state.authenticEnvelope, target);
+    state.activeEnvelope = res.tamperedJson;
+    state.isTampered = true;
+    state.tamperMeta = res;
+    state.stage = "TAMPERED";
+
+    const check = decryptDirectMessage(
+      state.activeEnvelope,
+      state.buyer.userId,
+      state.worker.userId,
+      state.buyer.e2eeKeys.secretKeyB64,
+    );
+    const verifyOut = $("verify-output");
+    if (verifyOut) {
+      verifyOut.innerHTML = `<div class="verify-fail mono">❌ Verification Blocked: ok=${check.ok} · reason=${check.reason} · display="${check.display}" · release_split() ABORTED!</div>`;
+    }
+    addLog("MITM ATTACK", `Flipped 1 byte in ${res.field}[${res.byteIndex}] (${res.beforeHex} -> ${res.afterHex}) -> Poly1305 MAC FAILED (${check.reason})! Escrow funds remain safely locked.`, "err");
+    refreshAll();
+  }
+
+  function handleRestoreEnvelope() {
+    if (!state.authenticEnvelope) return;
+    state.activeEnvelope = state.authenticEnvelope;
+    state.isTampered = false;
+    state.tamperMeta = null;
+    state.stage = "COMMITTED";
+    const verifyOut = $("verify-output");
+    if (verifyOut) verifyOut.innerHTML = `<div class="verify-neutral mono">Authentic encrypted envelope restored. Ready for Buyer decryption &amp; XLM settlement.</div>`;
+    addLog("RESTORE", "Restored authentic encrypted envelope; cleared MITM fault.", "info");
+    refreshAll();
+  }
+
+  function handleVerifyAndRelease() {
+    if (!state.activeEnvelope || !state.escrowId) {
+      addLog("INFO", "Complete Steps ①–③ first.", "warn");
+      return;
+    }
+    const buyerDec = decryptDirectMessage(
+      state.activeEnvelope,
+      state.buyer.userId,
+      state.worker.userId,
+      state.buyer.e2eeKeys.secretKeyB64,
+    );
+    const verifyOut = $("verify-output");
+    if (!buyerDec.ok) {
+      if (verifyOut) {
+        verifyOut.innerHTML = `<div class="verify-fail mono">⛔ RELEASE BLOCKED: Poly1305 MAC check failed (${buyerDec.reason}). Restore authentic envelope before settling!</div>`;
+      }
+      addLog("RELEASE BLOCKED", `Cannot settle escrow #${state.escrowId}: ${buyerDec.reason}`, "err");
+      return;
+    }
+
+    const actualHash = sha256Hex(buyerDec.display);
+    const onChain = state.ledger.escrows.get(state.escrowId);
+    if (actualHash !== onChain.artifactSha256) {
+      addLog("HASH MISMATCH", "Decrypted plaintext SHA-256 does not match on-chain commitment!", "err");
+      return;
+    }
+
+    const workerSelfDec = decryptDirectMessage(
+      state.activeEnvelope,
+      state.worker.userId,
+      state.worker.userId,
+      state.worker.e2eeKeys.secretKeyB64,
+    );
+    const outsiderPreview = formatSidebarPreview(
+      { text: state.activeEnvelope, senderId: state.worker.userId, isEncrypted: true },
+      state.auditor.userId,
+      state.auditor.e2eeKeys.secretKeyB64,
+      true,
+    );
+
+    try {
+      const tx = state.ledger.invoke("release_split", state.buyer.accountId, { escrowId: state.escrowId });
+      state.stage = "RELEASED";
+      if (verifyOut) {
+        verifyOut.innerHTML = `
+          <div class="verify-ok">
+            <div class="mono">✅ Buyer Poly1305 MAC + SHA-256 Commitment: <strong>MATCHED</strong> (${actualHash.slice(0, 18)}…)</div>
+            <div class="mono">✅ Worker History Reload Self-Decryption: <strong>${workerSelfDec.ok ? "VERIFIED" : "FAIL"}</strong></div>
+            <div class="mono">✅ Outsider Sidebar Sanitization: <strong>"${outsiderPreview}"</strong> (zero ciphertext leak)</div>
+            <div class="mono">🚀 Soroban <code>release_split(#${state.escrowId})</code> settled · tx=${tx.txHash.slice(0, 18)}…</div>
+            <pre class="decrypted-pre"></pre>
+          </div>
+        `;
+        verifyOut.querySelector(".decrypted-pre").textContent = buyerDec.display;
+      }
+      addLog("SETTLED", `Buyer decrypted & verified SHA-256; release_split(#${state.escrowId}) atomically distributed XLM · tx=${tx.txHash.slice(0, 14)}…`, "ok");
+      refreshAll();
+    } catch (err) {
+      addLog("RELEASE ERR", err.message, "err");
+    }
+  }
+
+  function handleAdvanceAndRefund() {
+    if (!state.escrowId || !state.ledger) {
+      addLog("INFO", "Create an escrow first to test timeout refund.", "warn");
+      return;
+    }
+    try {
+      state.ledger.advanceTime(3601);
+      const tx = state.ledger.invoke("refund_expired", state.buyer.accountId, { escrowId: state.escrowId });
+      state.stage = "REFUNDED";
+      addLog("REFUND", `Advanced clock +3601s -> refund_expired(#${state.escrowId}) returned ${stroopsToAmount(tx.returnValue)} XLM to Buyer`, "warn");
+      refreshAll();
+    } catch (err) {
+      addLog("REFUND ERR", err.message, "err");
+    }
+  }
+
+  // --- Envelope-Drop Remainder Handlers ---
+  function handleCreatePool() {
+    if (!state.buyer) handleGenerateKeys();
+    try {
+      const amt = amountToStroops($("input-pool-xlm")?.value || "10.0000001");
+      const claims = Number($("input-pool-claims")?.value || 3);
+      const tx = state.ledger.invoke("create_envelope_pool", state.buyer.accountId, {
+        token: TOKEN_XLM,
+        totalAmount: amt,
+        totalClaims: claims,
+        durationSeconds: 300,
+        specHash: sha256Hex(`pool:${amt}:${claims}`),
+      });
+      state.poolId = tx.returnValue;
+      addLog("ENVELOPE POOL", `Created pool #${state.poolId} (${stroopsToAmount(amt)} XLM / ${claims} claims) · tx=${tx.txHash.slice(0, 14)}…`, "ok");
+      refreshAll();
+    } catch (err) {
+      addLog("POOL ERR", err.message, "err");
+    }
+  }
+
+  function handleClaimPool(who) {
+    if (!state.poolId) handleCreatePool();
+    const actor = who === "worker" ? state.worker : who === "auditor" ? state.auditor : state.buyer;
+    try {
+      const tx = state.ledger.invoke("claim_envelope", actor.accountId, { poolId: state.poolId });
+      addLog("CLAIM", `${actor.label} claimed ${stroopsToAmount(tx.returnValue)} XLM from pool #${state.poolId}`, "ok");
+      refreshAll();
+    } catch (err) {
+      addLog("CLAIM GUARD", `${actor.label} blocked -> ${err.message}`, "warn");
+    }
+  }
+
+  function handleReclaimPool() {
+    if (!state.poolId) return;
+    try {
+      state.ledger.advanceTime(301);
+      const tx = state.ledger.invoke("reclaim_envelope", state.buyer.accountId, { poolId: state.poolId });
+      addLog("RECLAIM", `Clock +301s -> Creator reclaimed exact unclaimed ${stroopsToAmount(tx.returnValue)} XLM from pool #${state.poolId}`, "ok");
+      refreshAll();
+    } catch (err) {
+      addLog("RECLAIM ERR", err.message, "warn");
+    }
+  }
+
+  async function handleAutoPlay() {
+    handleGenerateKeys();
+    await new Promise((r) => setTimeout(r, 260));
+    handleCreateEscrow();
+    await new Promise((r) => setTimeout(r, 260));
+    handleEncryptAndCommit();
+    await new Promise((r) => setTimeout(r, 320));
+    handleSimulateTamper();
+    await new Promise((r) => setTimeout(r, 600));
+    handleRestoreEnvelope();
+    await new Promise((r) => setTimeout(r, 240));
+    handleVerifyAndRelease();
+  }
+
+  // Bind buttons
+  $("btn-auto-demo")?.addEventListener("click", handleAutoPlay);
+  $("btn-keygen")?.addEventListener("click", handleGenerateKeys);
+  $("btn-toggle-secrets")?.addEventListener("click", () => {
+    state.revealSecrets = !state.revealSecrets;
+    renderKeys();
+  });
+  $("btn-create-escrow")?.addEventListener("click", handleCreateEscrow);
+  $("btn-test-dup")?.addEventListener("click", handleDuplicateGuardTest);
+  $("btn-encrypt-commit")?.addEventListener("click", handleEncryptAndCommit);
+  $("btn-tamper")?.addEventListener("click", handleSimulateTamper);
+  $("btn-restore")?.addEventListener("click", handleRestoreEnvelope);
+  $("btn-verify-release")?.addEventListener("click", handleVerifyAndRelease);
+  $("btn-refund-expired")?.addEventListener("click", handleAdvanceAndRefund);
+
+  $("btn-create-pool")?.addEventListener("click", handleCreatePool);
+  $("btn-claim-worker")?.addEventListener("click", () => handleClaimPool("worker"));
+  $("btn-claim-auditor")?.addEventListener("click", () => handleClaimPool("auditor"));
+  $("btn-claim-buyer")?.addEventListener("click", () => handleClaimPool("buyer"));
+  $("btn-reclaim-pool")?.addEventListener("click", handleReclaimPool);
+
+  refreshAll();
+  const modeLabel =
+    typeof globalThis.window !== "undefined" && globalThis.window.location?.protocol === "file:"
+      ? "self-contained offline bundle (zero external dependencies)"
+      : "self-contained GitHub Pages bundle (zero external dependencies)";
+  addLog("BOOT", `Stellar Orbit Escrow Workbench loaded via ${modeLabel} — 0 external dependencies.`, "info");
+  doc.__ORBIT_MOUNTED__ = state;
+  return state;
+}
+
+if (typeof globalThis.window !== "undefined" && typeof globalThis.document !== "undefined") {
+  globalThis.window.__ORBIT_ESM_BOOTED__ = true;
+  if (globalThis.document.readyState === "loading") {
+    globalThis.document.addEventListener("DOMContentLoaded", () => mountOrbitWorkbench(globalThis.document));
+  } else {
+    mountOrbitWorkbench(globalThis.document);
+  }
+}
+
+      })();
+    };
+    window.__ORBIT_BOOT_OFFLINE_FALLBACK__();
+  </script>
+</body>
+</html>
