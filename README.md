@@ -1,30 +1,43 @@
+<p align="center">
+  <img src="./assets/stellar_orbit_banner.png" alt="Stellar Orbit Escrow Banner" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/stellar_orbit_logo.png" alt="Stellar Orbit Escrow Logo" width="76" />
+</p>
+
 # Stellar Orbit Escrow
 
 > **Zero-Dependency Client-Side E2EE (`X25519 + XSalsa20-Poly1305`) Deliverable Bridge + Soroban SDK v22 Split-Escrow & Envelope-Drop Protocol**
-> Built for **Stellar Hacks: Full Orbit** (MIT Licensed · Zero npm Dependencies · One-Command Reproducible Demo).
+> Built for **Stellar Hacks: Full Orbit** (MIT Licensed · Zero npm Dependencies · Live on Stellar Testnet).
 
 ![Node](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)
 ![Dependencies](https://img.shields.io/badge/npm%20deps-0-blue)
 ![Soroban](https://img.shields.io/badge/soroban--sdk-v22.0.3-purple)
+![Tests](https://img.shields.io/badge/tests-20%20JS%20%2B%208%20Rust-success)
 ![License](https://img.shields.io/badge/license-MIT-yellow)
 
-> [!NOTE]
-> ### Live Stellar Testnet Deployment & On-Chain E2E Verification
-> - **Network**: Stellar Testnet (`Test SDF Network ; September 2015`)
-> - **Contract ID**: `CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`
-> - **Deployer Address**: `GCEEKZAO3NOVE3JVRNWTFIBN4W4Q6DOD5WYZXIJZCRWUBKMAFHYY7RJF`
-> - **Stellar Expert Explorer**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
-> - **Live Interactive Console (GitHub Pages)**: https://aideafuture.github.io/stellar-orbit-escrow/
-> - **CI Deploy Run**: https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51618764504
-> - **Live On-Chain E2E Run**: https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51666356678
->
-> | On-Chain Step | Verified Testnet Tx Hash | Stellar Expert |
-> | :--- | :--- | :--- |
-> | `create_escrow` (10 XLM: 8.5 Worker + 1.5 Auditor) | `ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4` | [View Tx](https://stellar.expert/explorer/testnet/tx/ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4) |
-> | `commit_deliverable` (SHA-256 + `orbit-e2ee://`) | `3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af` | [View Tx](https://stellar.expert/explorer/testnet/tx/3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af) |
-> | `release_split` (atomic 8.5 + 1.5 XLM payout) | `d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c` | [View Tx](https://stellar.expert/explorer/testnet/tx/d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c) |
-> | `create_envelope_pool` (1.0000001 XLM / 2 shares) | `543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379` | [View Tx](https://stellar.expert/explorer/testnet/tx/543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379) |
-> | `claim_envelope` (5,000,001 stroops claimed) | `b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c` | [View Tx](https://stellar.expert/explorer/testnet/tx/b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c) |
+### Live Verification Links (Open in 5 Seconds)
+
+- **Live Interactive Console (GitHub Pages)**: https://aideafuture.github.io/stellar-orbit-escrow/
+- **Full 5-Step Escrow & MITM Workbench**: https://aideafuture.github.io/stellar-orbit-escrow/workbench.html
+- **Live Testnet Contract ID**: **`CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`**
+- **Stellar Expert Explorer**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
+
+### Verified On-Chain Testnet E2E Transactions (5/5 — Run #11 / `51666356678`)
+
+- **Native XLM SAC**: `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+- **Escrow `#1`**: `10.0000000 XLM` → `8.5000000 XLM` Worker + `1.5000000 XLM` Auditor (`status: 2 / Released`)
+- **Envelope Pool `#1`**: `1.0000001 XLM` / `2` claims → Worker claimed `5,000,001` stroops (`+1` stroop remainder fairness)
+- **Artifact SHA-256**: `0d7d65280ebd9b71d6ee334d07c033da7636e64d971d569406235021a77b8401`
+
+| # | Contract Call | Transaction Hash | Stellar Expert |
+| :-: | :--- | :--- | :--- |
+| 1 | `create_escrow` | `ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4` | [View Tx ↗](https://stellar.expert/explorer/testnet/tx/ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4) |
+| 2 | `commit_deliverable` | `3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af` | [View Tx ↗](https://stellar.expert/explorer/testnet/tx/3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af) |
+| 3 | `release_split` | `d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c` | [View Tx ↗](https://stellar.expert/explorer/testnet/tx/d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c) |
+| 4 | `create_envelope_pool` | `543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379` | [View Tx ↗](https://stellar.expert/explorer/testnet/tx/543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379) |
+| 5 | `claim_envelope` | `b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c` | [View Tx ↗](https://stellar.expert/explorer/testnet/tx/b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c) |
 
 ## Problem & Why Stellar
 
@@ -124,7 +137,16 @@ Or trigger the **`Soroban SDK v22 Test & WASM Build`** workflow manually in GitH
 - **Live Contract ID**: **`CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E`**
 - **Stellar Expert**: https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E
 - **Live Interactive Console (GitHub Pages)**: https://aideafuture.github.io/stellar-orbit-escrow/
-- **On-Chain E2E Script**: `scripts/run_testnet_e2e.sh` (verified in [Actions Run #11](https://github.com/AideaFuture/stellar-orbit-escrow/actions/runs/51666356678)) executed real `create_escrow` (`ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4`) -> `commit_deliverable` (`3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af`) -> `release_split` (`d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c`) and `create_envelope_pool` (`543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379`) -> `claim_envelope` (`b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c`) against the live contract using Friendbot-funded Testnet accounts.
+- **Full 5-Step Escrow & MITM Workbench**: https://aideafuture.github.io/stellar-orbit-escrow/workbench.html
+- **On-Chain E2E Script**: `scripts/run_testnet_e2e.sh` (or trigger GitHub Actions `workflow_dispatch` with `run_testnet_e2e=true`) executes real `create_escrow` -> `commit_deliverable` -> `release_split` and `create_envelope_pool` -> `claim_envelope` transactions against the live contract using Friendbot-funded Testnet accounts.
+
+## Design Tradeoffs & v2 Roadmap
+
+To keep the deployed Testnet contract minimal, auditable, and strictly aligned with hackathon timelines, the following intentional v1 tradeoffs are documented for reviewers:
+
+- **Checks-Effects-Interactions (CEI) ordering**: `release_split`, `refund_expired`, and `claim_envelope` currently invoke `token_client.transfer(...)` before writing final terminal state (`Released` / `Refunded` / `PoolClaimed`). Soroban's host prevents same-contract reentrancy, so this is not exploitable in v1; v2 will move state mutations ahead of external token calls for strict defense-in-depth.
+- **Post-commit deadline refund**: `refund_expired` permits the client to reclaim funds after `deadline` even if `status == Committed`, preventing malicious workers from locking funds via invalid CIDs. v2 will add an optional neutral arbitrator role for post-commit release/refund disputes.
+- **Single-commit immutability**: `commit_deliverable` allows exactly one commitment per escrow so committed SHA-256 digests cannot be overwritten after submission.
 
 ---
 
@@ -144,9 +166,16 @@ Or trigger the **`Soroban SDK v22 Test & WASM Build`** workflow manually in GitH
 ```text
 stellar-orbit-escrow/
 ├── Cargo.toml                         # Rust workspace + Soroban release profile
+├── assets/
+│   ├── stellar_orbit_banner.png       # Project hero banner
+│   └── stellar_orbit_logo.png         # Project logo mark
 ├── contracts/orbit_escrow/
 │   ├── Cargo.toml                     # soroban-sdk 22.0.3
-│   └── src/lib.rs                     # Split-escrow + envelope-drop contract + tests
+│   └── src/lib.rs                     # Split-escrow + envelope-drop contract + 8 tests
+├── docs/                              # GitHub Pages static deployment (zero CDN)
+│   ├── index.html                     # Live Testnet RPC console, SVG diagram & E2EE lab
+│   ├── workbench.html                 # Full 5-step Escrow, MITM & Envelope-Drop workbench
+│   └── nacl_box_zero_dep.mjs          # Byte-identical copy of E2EE core for Pages ESM
 ├── src/
 │   ├── crypto/
 │   │   ├── nacl_box_zero_dep.mjs      # Zero-dep X25519 + HSalsa20 + XSalsa20-Poly1305
@@ -157,12 +186,14 @@ stellar-orbit-escrow/
 │   ├── encrypted-escrow-flow.d.ts
 │   └── index.mjs
 ├── test/orbit-escrow.test.mjs         # 20 zero-dep node:test checks
-├── docs/
-│   ├── index.html                     # Live GitHub Pages Testnet Console & E2EE Lab
-│   └── nacl_box_zero_dep.mjs          # Zero-dep browser crypto module
+├── web/
+│   ├── index.html                     # Interactive offline browser workbench (HTTP ESM + file:// fallback)
+│   ├── app.mjs                        # Browser-native ES module runtime + FIPS 180-4 SHA-256
+│   └── serve_demo.mjs                 # Zero-dep local static server (npm run serve)
+├── DORAHACKS_SUBMISSION_KIT.md        # Ready-to-paste DoraHacks English form & 2-min demo script
 ├── scripts/
 │   ├── deploy_testnet.sh              # One-click Testnet build & deploy script
-│   └── run_testnet_e2e.sh             # Live Testnet on-chain E2E invoke script
+│   └── run_testnet_e2e.sh             # Live Testnet E2E escrow + envelope-drop verifier
 ├── .github/workflows/ci.yml           # Node 22/24 tests + Soroban WASM build & deploy
 ├── demo_stellar_orbit.mjs             # Single-command end-to-end demo
 ├── AGENTS.md                          # Machine-readable judge/agent guide
