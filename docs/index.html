@@ -380,12 +380,160 @@
           <div class="contract-id" id="contract-id-text">CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E</div>
         </div>
         <div class="actions">
+          <a class="btn" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);border-color:rgba(125,211,252,0.55);color:#fff;" href="./workbench.html">Launch Full 5-Step Escrow &amp; MITM Workbench →</a>
           <button type="button" id="btn-copy-contract">Copy ID</button>
           <a class="btn" target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E">Stellar Expert ↗</a>
           <a class="btn" target="_blank" rel="noopener noreferrer" href="https://github.com/AideaFuture/stellar-orbit-escrow">GitHub ↗</a>
         </div>
       </div>
+      <div style="padding:14px 16px;border-radius:12px;background:rgba(5,8,16,0.72);border:1px solid rgba(52,211,153,0.28);">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:700;color:var(--emerald);text-transform:uppercase;letter-spacing:0.06em;">Verified On-Chain Testnet E2E Transactions (5/5 · Run #11 / 51666356678)</div>
+          <div style="font-family:var(--mono);font-size:11.5px;color:var(--muted);">Escrow #1: 10.0000000 XLM (status: 2) · Pool #1: 1.0000001 XLM / 2 claims</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="margin-top:0;font-size:12px;">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Contract Call</th>
+                <th>Transaction Hash</th>
+                <th>Details</th>
+                <th style="text-align:right;">Explorer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">1</td>
+                <td class="mono" style="color:#bae6fd;">create_escrow</td>
+                <td class="mono" title="ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4">ff303c14…61e12cf4</td>
+                <td style="color:var(--muted);">10.0000000 XLM → 8.5 + 1.5 split</td>
+                <td style="text-align:right;"><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/ff303c14aa590330f12bfede7220ca1945f4433b6db37e8968876c7a61e12cf4">View Tx ↗</a></td>
+              </tr>
+              <tr>
+                <td class="mono">2</td>
+                <td class="mono" style="color:#bae6fd;">commit_deliverable</td>
+                <td class="mono" title="3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af">3c6b37c9…281f97af</td>
+                <td style="color:var(--muted);">SHA-256: <span class="mono" title="0d7d65280ebd9b71d6ee334d07c033da7636e64d971d569406235021a77b8401">0d7d6528…a77b8401</span></td>
+                <td style="text-align:right;"><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/3c6b37c9ecf9abee6367246050e3c54f2999882afe4c0dc71a53d265281f97af">View Tx ↗</a></td>
+              </tr>
+              <tr>
+                <td class="mono">3</td>
+                <td class="mono" style="color:#bae6fd;">release_split</td>
+                <td class="mono" title="d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c">d15da715…15eb404c</td>
+                <td style="color:var(--muted);">Atomic payout (status: 2 / Released)</td>
+                <td style="text-align:right;"><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/d15da715526cab037a71b23a4ac6c6d626c94a699aea19a4d1ad972915eb404c">View Tx ↗</a></td>
+              </tr>
+              <tr>
+                <td class="mono">4</td>
+                <td class="mono" style="color:#d8b4fe;">create_envelope_pool</td>
+                <td class="mono" title="543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379">543ea47c…70fc6379</td>
+                <td style="color:var(--muted);">1.0000001 XLM across 2 claims</td>
+                <td style="text-align:right;"><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/543ea47c6eb526bf2391fc02c500e57f1083763ce0b9e86da4b91ae770fc6379">View Tx ↗</a></td>
+              </tr>
+              <tr>
+                <td class="mono">5</td>
+                <td class="mono" style="color:#d8b4fe;">claim_envelope</td>
+                <td class="mono" title="b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c">b0893531…db48223c</td>
+                <td style="color:var(--muted);">5,000,001 stroops (+1 rem fairness)</td>
+                <td style="text-align:right;"><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/b08935317c1ba7f090cbfa584700fc8ae51516891ebd3c33fb0f6bcfdb48223c">View Tx ↗</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:8px;font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;">
+          Native XLM SAC: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+        </div>
+      </div>
     </header>
+
+    <div class="grid">
+      <!-- Architecture Overview Diagram (Zero-Dependency Inline SVG) -->
+      <section class="card" aria-label="Protocol Architecture">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+          <h2 style="margin:0;">Protocol Flow — 5-Second Overview</h2>
+          <a class="btn" href="./workbench.html" style="font-size:12px;padding:6px 12px;">Try Interactive Simulation →</a>
+        </div>
+        <div style="overflow-x:auto;">
+          <svg viewBox="0 0 1040 165" width="100%" style="min-width:720px;display:block;" role="img" aria-label="6-step Stellar Orbit Escrow architecture diagram">
+            <defs>
+              <linearGradient id="g-cyan" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#6366f1" stop-opacity="0.16"/>
+              </linearGradient>
+              <linearGradient id="g-em" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.24"/>
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.14"/>
+              </linearGradient>
+              <linearGradient id="g-rose" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#a855f7" stop-opacity="0.14"/>
+              </linearGradient>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+              <marker id="arr-em" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+            </defs>
+
+            <!-- Step 1 -->
+            <rect x="10" y="28" width="144" height="106" rx="12" fill="url(#g-cyan)" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="82" y="54" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" font-family="ui-monospace,monospace">STEP 1</text>
+            <text x="82" y="76" text-anchor="middle" fill="#eef2ff" font-size="13" font-weight="700">Buyer Agent</text>
+            <text x="82" y="96" text-anchor="middle" fill="#98a6c7" font-size="11">Ed25519 + X25519</text>
+            <text x="82" y="114" text-anchor="middle" fill="#98a6c7" font-size="10.5">spec_hash + splits</text>
+
+            <line x1="154" y1="81" x2="180" y2="81" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <!-- Step 2 -->
+            <rect x="184" y="28" width="150" height="106" rx="12" fill="url(#g-cyan)" stroke="#818cf8" stroke-opacity="0.55"/>
+            <text x="259" y="54" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="700" font-family="ui-monospace,monospace">STEP 2</text>
+            <text x="259" y="76" text-anchor="middle" fill="#eef2ff" font-size="13" font-weight="700">Soroban Escrow</text>
+            <text x="259" y="96" text-anchor="middle" fill="#98a6c7" font-size="11">create_escrow()</text>
+            <text x="259" y="114" text-anchor="middle" fill="#98a6c7" font-size="10.5">Exact i128 stroops</text>
+
+            <line x1="334" y1="81" x2="360" y2="81" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <!-- Step 3 -->
+            <rect x="364" y="28" width="150" height="106" rx="12" fill="url(#g-cyan)" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="439" y="54" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" font-family="ui-monospace,monospace">STEP 3</text>
+            <text x="439" y="76" text-anchor="middle" fill="#eef2ff" font-size="13" font-weight="700">E2EE Delivery</text>
+            <text x="439" y="96" text-anchor="middle" fill="#98a6c7" font-size="11">nacl.box zero-dep</text>
+            <text x="439" y="114" text-anchor="middle" fill="#98a6c7" font-size="10.5">XSalsa20-Poly1305</text>
+
+            <line x1="514" y1="81" x2="540" y2="81" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <!-- Step 4 -->
+            <rect x="544" y="28" width="148" height="106" rx="12" fill="url(#g-cyan)" stroke="#818cf8" stroke-opacity="0.55"/>
+            <text x="618" y="54" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="700" font-family="ui-monospace,monospace">STEP 4</text>
+            <text x="618" y="76" text-anchor="middle" fill="#eef2ff" font-size="13" font-weight="700">SHA-256 Gate</text>
+            <text x="618" y="96" text-anchor="middle" fill="#98a6c7" font-size="11">commit_deliverable</text>
+            <text x="618" y="114" text-anchor="middle" fill="#98a6c7" font-size="10.5">CID + digest on-chain</text>
+
+            <line x1="692" y1="81" x2="718" y2="81" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <!-- Step 5 -->
+            <rect x="722" y="28" width="140" height="106" rx="12" fill="url(#g-rose)" stroke="#fb7185" stroke-opacity="0.58"/>
+            <text x="792" y="54" text-anchor="middle" fill="#fb7185" font-size="11" font-weight="700" font-family="ui-monospace,monospace">STEP 5</text>
+            <text x="792" y="76" text-anchor="middle" fill="#eef2ff" font-size="13" font-weight="700">MITM Guard</text>
+            <text x="792" y="96" text-anchor="middle" fill="#fecdd3" font-size="11">1-byte flip BLOCKED</text>
+            <text x="792" y="114" text-anchor="middle" fill="#98a6c7" font-size="10.5">MAC + SHA-256 match</text>
+
+            <line x1="862" y1="81" x2="888" y2="81" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-em)"/>
+
+            <!-- Step 6 -->
+            <rect x="892" y="28" width="138" height="106" rx="12" fill="url(#g-em)" stroke="#34d399" stroke-opacity="0.6"/>
+            <text x="961" y="54" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700" font-family="ui-monospace,monospace">STEP 6</text>
+            <text x="961" y="76" text-anchor="middle" fill="#eef2ff" font-size="13" font-weight="700">Atomic Payout</text>
+            <text x="961" y="96" text-anchor="middle" fill="#a7f3d0" font-size="11">release_split()</text>
+            <text x="961" y="114" text-anchor="middle" fill="#98a6c7" font-size="10.5">+1 stroop drop pools</text>
+
+            <text x="520" y="153" text-anchor="middle" fill="#98a6c7" font-size="11" font-family="ui-monospace,monospace">Zero external npm deps · Delta Total Supply = +0.0000000 XLM · Deadline Refund &amp; Reclaim Built-in</text>
+          </svg>
+        </div>
+      </section>
+    </div>
 
     <div class="grid">
       <!-- Panel 1: Live Stellar Testnet RPC Ping -->
@@ -535,11 +683,11 @@
         MIT License © 2026 <strong>AideaFuture</strong> · Zero external CDN / npm deps · Pure-JS <code>BigInt</code> crypto caveat: client-side opt-in E2EE (not hardware HSM constant-time).
       </div>
       <div>
+        <a href="./workbench.html">Full Workbench</a>
+        ·
         <a target="_blank" rel="noopener noreferrer" href="https://github.com/AideaFuture/stellar-orbit-escrow/blob/main/AGENTS.md">AGENTS.md</a>
         ·
         <a target="_blank" rel="noopener noreferrer" href="https://github.com/AideaFuture/stellar-orbit-escrow/blob/main/contracts/orbit_escrow/src/lib.rs">lib.rs</a>
-        ·
-        <a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/contract/CA5YORM2DHM7RDTDL4L2YAE4YNYZLFSBIMWU5PX3GPHUBDF6QXJUSB7E">Explorer</a>
       </div>
     </footer>
   </div>
